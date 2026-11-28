@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu treino v2.10</title>
+<title>Meu treino v2.11</title>
 <meta name="theme-color" content="#1f6f5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,7 +43,7 @@ h1{font-size:1.7rem;margin:0 0 4px;letter-spacing:-.02em}
 .item{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:48px;cursor:pointer;border-top:1px solid var(--line)}
 .item:first-of-type{margin-top:8px}
 .item input{width:24px;height:24px;flex:none;accent-color:var(--run)}
-.item.push input{accent-color:var(--push)}
+.item.push input,.item.xtr input{accent-color:var(--push)}
 .item small{display:block;color:var(--muted)}
 .rest{color:var(--muted);padding:8px 0 2px}
 .run-f{display:flex;gap:8px;margin:0 0 8px 36px}.run-f label{flex:1;font-size:.8rem;color:var(--muted)}.run-f input{display:block;width:100%;margin-top:2px;border:1px solid var(--line);border-radius:8px;padding:8px;background:transparent;color:var(--ink);font:inherit;font-size:1rem}
@@ -97,6 +97,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #lmap.gdark .pin{background:#243f55}
 #lmap.gdark .pl{color:#e8f0f7;text-shadow:-1px -1px 0 #0f2a3d,1px -1px 0 #0f2a3d,-1px 1px 0 #0f2a3d,1px 1px 0 #0f2a3d}
 .rb button{flex:1;padding:10px 6px}
+.ex input.exs{flex:none;width:5em;text-align:center}
 </style>
 </head>
 <body>
@@ -104,7 +105,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <div class="top"><h1 id="ttl">Meu treino</h1><button id="gear" type="button" aria-label="Configurações">⚙️</button></div>
   <p class="sub" id="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.10 (corrida com pausar/continuar e salvar automático na agenda).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.11 (exercícios extras em todos os dias de treino).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -208,6 +209,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var r = runIdx(d), items = [];
     if (r < cfg.runs) items.push({k:"run", t:"Corrida " + (r+1), s: r === 0 ? cfg.t1 : cfg.tO + (cfg.light.indexOf(r+1) >= 0 ? " (leve)" : "")});
     if (hasPush(d)) items.push({k:"push", t:"Flexões " + cfg.sets + "x" + cfg.reps, s: r === 0 ? cfg.p1 : cfg.pO});
+    if (r < cfg.runs) items.push({k:"ex", t:"Exercícios extras", s:"Toque em ➕ para adicionar o que você fez"});
     return items;
   }
 
@@ -282,15 +284,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       if (onlyDone && !any) continue;
       count++;
       var date = fmt(d);
-      var all = items.length && items.every(function(i){ return st[i.k]; });
+      var all = items.length && items.every(function(i){ return i.k === "ex" || st[i.k]; });
       html += '<section class="day' + (d===t?' today':'') + (all?' full':'') + '">';
       html += '<div class="head"><strong>' + DOW[date.getDay()] + ', ' + date.getDate() + '/' + (date.getMonth()+1) + '</strong>';
       html += (d===t ? '<span class="badge">Hoje</span>' : (all ? '<span class="badge">Feito ✓</span>' : '')) + '</div>';
       if (!items.length) html += '<div class="rest">😴 Descanso total</div>';
       items.forEach(function(i){
-        html += '<label class="item ' + i.k + '"><input type="checkbox" data-d="' + d + '" data-k="' + i.k + '"' + (st[i.k]?' checked':'') + '><span>' + (i.k==="run"?"🏃 ":"💪 ") + i.t + '<small>' + i.s + '</small></span></label>';
+        html += '<label class="item ' + (i.k === "ex" ? "xtr" : i.k) + '"><input type="checkbox" data-d="' + d + '" data-k="' + i.k + '"' + (st[i.k]?' checked':'') + '><span>' + (i.k==="run"?"🏃 ":i.k==="ex"?"🏋️ ":"💪 ") + i.t + '<small>' + i.s + '</small></span></label>';
         if (i.k === "run") html += '<div class="run-f"><label>Distância<div class="u"><input type="text" inputmode="decimal" placeholder="6" data-d="' + d + '" data-f="km" value="' + esc(st.km) + '"><span>km</span></div></label><label>Tempo<div class="u t"><input type="text" inputmode="numeric" placeholder="0" data-d="' + d + '" data-f="h" value="' + esc(st.h) + '"><span>h</span><input type="text" inputmode="numeric" placeholder="30" data-d="' + d + '" data-f="min" value="' + esc(st.min) + '"><span>min</span></div></label></div><div class="pace" data-p="' + d + '">' + paceTxt(st) + '</div>' + (st.route ? '<button class="vr" data-vr="' + d + '">🗺️ Ver trajeto no mapa</button>' : '');
-        if (i.k === "push") html += exHTML(d, st);
+        if (i.k === "ex") html += exHTML(d, st);
       });
       if (items.length) html += '<textarea data-d="' + d + '" placeholder="Anotações (como foi, ritmo…)">' + esc(st.note) + '</textarea>';
       html += '</section>';
