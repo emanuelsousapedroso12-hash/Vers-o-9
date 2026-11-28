@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu treino v2.8</title>
+<title>Meu treino v2.9</title>
 <meta name="theme-color" content="#1f6f5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -103,7 +103,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <div class="top"><h1 id="ttl">Meu treino</h1><button id="gear" type="button" aria-label="Configurações">⚙️</button></div>
   <p class="sub" id="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.8 (mapa mostra todos os lugares com nome e localização).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.9 (mais zoom e toque no mapa para medir distância).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="stat"><b id="sEx">0</b><span>exercícios extras</span></div>
   </div>
   <div class="goal"><div class="ghead"><strong>🎯 Meta de corrida</strong><span id="gtxt"></span></div><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="gtrack"><div id="gbar"></div></div><div class="gmsg" id="gmsg"></div></div>
-    <div class="live" id="livecard"><div class="ghead"><strong>📍 Corrida ao vivo</strong><span id="lstat">Parado</span></div><div class="lnums"><div><b id="ldist">0,00</b><span>km</span></div><div><b id="ltime">0:00</b><span>tempo</span></div><div><b id="lpace">--</b><span>min/km</span></div></div><div id="lmap" role="img" aria-label="Mapa do trajeto"></div><div class="bar" style="margin-bottom:10px"><button id="lcenter">🎯 Centralizar</button><button id="llayer">🛰️ Satélite</button></div><div class="srch"><input id="qsearch" type="search" placeholder="Pesquisar lugar ou endereço" aria-label="Pesquisar lugar"><button id="qgo" aria-label="Pesquisar">🔎</button></div><div id="qres"></div><div class="srch"><select id="qmode" aria-label="Modo da rota"><option value="foot">🚶 A pé</option><option value="bike">🚴 Bicicleta</option><option value="car">🚗 Carro</option></select><button id="qopen" aria-pressed="false">🟢 Só abertos agora</button></div><div id="pinfo" class="gmsg"></div><div id="rinfo" class="gmsg"></div><button id="rclear" hidden>Limpar rota e pontos</button><div id="lsplits" class="gmsg"></div><div class="bar" style="margin-bottom:8px"><button id="lperm">📍 Permitir localização</button></div><div class="bar"><button id="lstart">Iniciar</button><button id="lstop" disabled>Parar e salvar</button></div><div class="gmsg" id="lmsg">Permita a localização e mantenha a tela ligada durante a corrida.</div></div>
+    <div class="live" id="livecard"><div class="ghead"><strong>📍 Corrida ao vivo</strong><span id="lstat">Parado</span></div><div class="lnums"><div><b id="ldist">0,00</b><span>km</span></div><div><b id="ltime">0:00</b><span>tempo</span></div><div><b id="lpace">--</b><span>min/km</span></div></div><div id="lmap" role="img" aria-label="Mapa do trajeto"></div><div class="bar" style="margin-bottom:10px"><button id="lcenter">🎯 Centralizar</button><button id="llayer">🛰️ Satélite</button></div><div class="srch"><input id="qsearch" type="search" placeholder="Pesquisar lugar ou endereço" aria-label="Pesquisar lugar"><button id="qgo" aria-label="Pesquisar">🔎</button></div><div id="qres"></div><div class="srch"><select id="qmode" aria-label="Modo da rota"><option value="foot">🚶 A pé</option><option value="bike">🚴 Bicicleta</option><option value="car">🚗 Carro</option></select><button id="qopen" aria-pressed="false">🟢 Só abertos agora</button></div><div class="bar" style="margin-bottom:8px"><button id="qmeas" aria-pressed="false">📏 Medir entre 2 pontos</button></div><div class="gmsg">👆 Toque em qualquer ponto do mapa (mesmo sem nome) para ver a distância e a rota até ele.</div><div id="pinfo" class="gmsg"></div><div id="rinfo" class="gmsg"></div><button id="rclear" hidden>Limpar rota e pontos</button><div id="lsplits" class="gmsg"></div><div class="bar" style="margin-bottom:8px"><button id="lperm">📍 Permitir localização</button></div><div class="bar"><button id="lstart">Iniciar</button><button id="lstop" disabled>Parar e salvar</button></div><div class="gmsg" id="lmsg">Permita a localização e mantenha a tela ligada durante a corrida.</div></div>
   <p id="extra" class="extra"></p>
   <div class="bar">
     <button id="goto">Ir para hoje</button>
@@ -165,6 +165,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <label class="chk"><input class="ccat" data-c="atracao" type="checkbox"><span>🎡 Atrações</span></label>
 <label class="chk"><input class="ccat" data-c="outros" type="checkbox"><span>📍 Outros lugares com nome (lojas, escolas, bancos...)</span></label>
 </div>
+<label class="chk"><input id="cTap" type="checkbox"><span>Tocar no mapa traça a rota até o ponto</span></label>
 <label class="chk"><input id="cNames" type="checkbox"><span>Mostrar nomes ao lado dos lugares (aproxime o mapa)</span></label>
 <div class="cfg2"><label>Estilo do mapa<select id="cLayer"><option value="-1">Automático</option><option value="0">Mapa</option><option value="1">Escuro</option><option value="2">Satélite</option><option value="3">Google (azul escuro)</option></select></label><label>Rota padrão<select id="cMode"><option value="foot">A pé</option><option value="bike">Bicicleta</option><option value="car">Carro</option></select></label></div>
 <label>Precisão mínima do GPS em metros (menor = mais exigente)<input id="cAcc" type="text" inputmode="numeric"></label>
@@ -190,7 +191,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   try { if (localStorage.getItem("treino-ciclo") !== "2") { delete state["0"]; localStorage.setItem("treino-ciclo", "2"); save(); } } catch(e) {}
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
-  var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, pushOn:[1,3], light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", layer:-1, mode:"foot", acc:25, places:true, names:true, cats:["mercado","comida","farmacia","parque","agua","padaria","posto","academia","hospital"]};
+  var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, pushOn:[1,3], light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", layer:-1, mode:"foot", acc:25, places:true, names:true, tapRoute:true, cats:["mercado","comida","farmacia","parque","agua","padaria","posto","academia","hospital"]};
   var cfg = {};
   (function(){ var sv = {}; try { sv = JSON.parse(localStorage.getItem("treino-cfg")) || {}; } catch(e) {} for (var k in DEF) cfg[k] = sv[k] != null ? sv[k] : DEF[k];
     try { if (localStorage.getItem("treino-cats28") !== "1") { ["igreja","hotel","atracao","outros"].forEach(function(c){ if (cfg.cats.indexOf(c) < 0) cfg.cats.push(c); }); localStorage.setItem("treino-cfg", JSON.stringify(cfg)); localStorage.setItem("treino-cats28", "1"); } } catch(e) {} })();
@@ -349,18 +350,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   var map = null, base = null, sat = false, line = null, me = null, acc = null, follow = true, viewing = false, startM = null;
   var bi = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? 1 : 0;
   var biAuto = bi; if (cfg.layer >= 0 && cfg.layer <= 3) bi = cfg.layer;
-  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri"],["Google","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"]];
-  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%BASES.length][0]; document.getElementById("lmap").classList.toggle("gdark", bi === 3); }
+  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri",18],["Google","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"]];
+  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:22, maxNativeZoom:l[3] || 19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%BASES.length][0]; document.getElementById("lmap").classList.toggle("gdark", bi === 3); }
   function initMap(){
     if (map) return true;
     if (typeof L === "undefined") { lmsg("Mapa indisponível. Confira a internet."); return false; }
     L.Control.Zoom.prototype.options.zoomInTitle = "Aproximar"; L.Control.Zoom.prototype.options.zoomOutTitle = "Afastar";
-    map = L.map("lmap").setView([-14.2, -51.9], 4); setBase();
+    map = L.map("lmap", {maxZoom:22, zoomSnap:0.5}).setView([-14.2, -51.9], 4); setBase();
     map.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Biblioteca de mapas">Leaflet</a>');
     map.on("popupopen", function(e){ var c = e.popup.getElement && e.popup.getElement(), b = c && c.querySelector(".leaflet-popup-close-button"); if (b) { b.setAttribute("aria-label", "Fechar"); b.setAttribute("title", "Fechar"); } });
     line = L.polyline([], {color:"#1a73e8", weight:6, opacity:.9}).addTo(map);
     map.on("dragstart", function(){ follow = false; });
-    map.on("zoomend", lblUpd); lblUpd();
+    map.on("zoomend", lblUpd); lblUpd(); map.on("click", function(e){ tapPoint(e.latlng.lat, e.latlng.lng); });
     map.on("moveend", function(){ clearTimeout(placeTimer); placeTimer = setTimeout(loadPlaces, 900); });
     map.on("contextmenu", function(e){ setDest(e.latlng.lat, e.latlng.lng, "Ponto no mapa"); });
     return true;
@@ -406,27 +407,47 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     d.innerHTML = "<b>" + esc(nm) + "</b><br>" + (st === undefined ? "" : (st === true ? "🟢 Aberto agora" : st === false ? "🔴 Fechado agora" : "⚪ Horário não informado") + "<br>" + (oh ? "<small>" + esc(oh) + "</small><br>" : "")); b.className = "pp"; b.textContent = "➡️ Rota até aqui";
     b.onclick = function(){ routeTo(la, lo, nm); }; d.appendChild(b); return d;
   }
-  function setDest(la, lo, nm){
+  function dfmt(km){ return km < 1 ? Math.round(km * 1000) + " m" : nf(km) + " km"; }
+  var meas = false, measA = null, measAM = null;
+  function measUI(){
+    var b = $("qmeas"); b.setAttribute("aria-pressed", meas);
+    b.textContent = !meas ? "📏 Medir entre 2 pontos" : (measA ? "📏 Agora toque no destino" : "📏 Toque no ponto de partida");
+  }
+  function measReset(){ measA = null; if (measAM && map) map.removeLayer(measAM); measAM = null; meas = false; measUI(); }
+  function tapPoint(la, lo){
+    if (meas) {
+      if (!measA) {
+        measA = {lat:la, lon:lo}; if (measAM) map.removeLayer(measAM);
+        measAM = L.marker([la, lo], {icon:L.divIcon({className:"", html:'<div style="font-size:28px;line-height:28px">🏁</div>', iconSize:[28,28], iconAnchor:[14,24]})}).addTo(map);
+        measUI(); $("rinfo").textContent = "Partida marcada. Toque no destino."; return;
+      }
+      var from = measA; measA = null; meas = false; measUI();
+      setDest(la, lo, "Ponto escolhido", true); routeTo(la, lo, "Ponto escolhido", "", from); return;
+    }
+    if (!cfg.tapRoute) return;
+    setDest(la, lo, "Ponto escolhido", true); routeTo(la, lo, "Ponto escolhido");
+  }
+  function setDest(la, lo, nm, keep){
     if (!initMap()) return;
     dest = {lat:la, lon:lo, name:nm};
     if (destM) map.removeLayer(destM);
     destM = L.marker([la, lo], {icon:L.divIcon({className:"", html:'<div style="font-size:30px;line-height:30px">📍</div>', iconSize:[30,30], iconAnchor:[15,30], popupAnchor:[0,-28]})}).addTo(map).bindPopup(popupFor(la, lo, nm)).openPopup();
-    follow = false; map.setView([la, lo], Math.max(map.getZoom(), 15));
+    follow = false; if (!keep) map.setView([la, lo], Math.max(map.getZoom(), 15));
   }
-  function routeTo(la, lo, nm, pre){
+  function routeTo(la, lo, nm, pre, from){
     pre = pre || "";
-    myPos(function(a){
-      var m = $("qmode").value; $("rinfo").textContent = "Calculando rota…";
+    (from ? function(cb){ cb(from); } : myPos)(function(a){
+      var m = $("qmode").value, lin = dfmt(hav(a, {lat:la, lon:lo})); $("rinfo").textContent = "Calculando rota… (em linha reta: " + lin + ")";
       fetch("https://routing.openstreetmap.de/routed-" + m + "/route/v1/driving/" + a.lon + "," + a.lat + ";" + lo + "," + la + "?overview=full&geometries=geojson")
       .then(function(r){ return r.json(); }).then(function(j){
         var rt = j.routes && j.routes[0]; if (!rt) throw 0;
         if (routeL) map.removeLayer(routeL);
         routeL = L.geoJSON(rt.geometry, {style:{color:"#e8710a", weight:6, opacity:.9}}).addTo(map);
-        viewing = true; follow = false; map.closePopup(); map.fitBounds(routeL.getBounds(), {padding:[30,30]});
+        viewing = true; follow = false; map.closePopup(); map.fitBounds(routeL.getBounds(), {padding:[30,30], maxZoom:18});
         var mn = Math.round(rt.duration/60);
-        $("rinfo").textContent = "➡️ " + pre + nm + ": " + nf(rt.distance/1000) + " km, cerca de " + (mn >= 60 ? Math.floor(mn/60) + " h " + (mn%60) + " min" : mn + " min");
-        $("rclear").hidden = false; dest = {lat:la, lon:lo, name:nm, pre:pre};
-      }).catch(function(){ $("rinfo").textContent = "Não consegui calcular a rota agora."; });
+        $("rinfo").textContent = "➡️ " + pre + nm + ": " + nf(rt.distance/1000) + " km por via, cerca de " + (mn >= 60 ? Math.floor(mn/60) + " h " + (mn%60) + " min" : mn + " min") + " · em linha reta: " + lin;
+        $("rclear").hidden = false; dest = {lat:la, lon:lo, name:nm, pre:pre, from:from};
+      }).catch(function(){ $("rinfo").textContent = "Não consegui calcular a rota agora. Em linha reta: " + lin + "."; $("rclear").hidden = false; });
     });
   }
   var lastPoi = null, onlyOpen = false;
@@ -564,10 +585,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   }
   $("qgo").onclick = search;
   $("qsearch").onkeydown = function(e){ if (e.key === "Enter") search(); };
-  $("qmode").onchange = function(){ if (dest && routeL) routeTo(dest.lat, dest.lon, dest.name, dest.pre); };
+  $("qmeas").onclick = function(){ if (meas) { measReset(); return; } if (!initMap()) return; meas = true; measA = null; measUI(); $("rinfo").textContent = "Toque no ponto de partida (ex.: sua casa) e depois no destino."; };
+  $("qmode").onchange = function(){ if (dest && routeL) routeTo(dest.lat, dest.lon, dest.name, dest.pre, dest.from); };
   $("rclear").onclick = function(){
     [routeL, destM].forEach(function(l){ if (l && map) map.removeLayer(l); });
-    routeL = destM = dest = null; $("rinfo").textContent = ""; this.hidden = true; $("qres").innerHTML = "";
+    routeL = destM = dest = null; $("rinfo").textContent = ""; this.hidden = true; $("qres").innerHTML = ""; measReset();
   };
   function simp(p){
     var n = Math.ceil(p.length/400), o = [];
@@ -716,7 +738,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var sel = g("cToday"), h = "";
     for (var i = 0; i < n; i++) h += '<option value="' + i + '">' + (i < cfg.runs ? "Corrida " + (i + 1) : (cfg.rest > 1 ? "Descanso " + (i - cfg.runs + 1) : "Descanso")) + '</option>';
     sel.innerHTML = h; sel.value = runIdx(todayIdx());
-    g("gdone").value = nf(goalTotal); g("cNames").checked = !!cfg.names; g("cPlaces").checked = !!cfg.places; g("cLayer").value = String(cfg.layer); g("cMode").value = cfg.mode; g("cAcc").value = cfg.acc;
+    g("gdone").value = nf(goalTotal); g("cNames").checked = !!cfg.names; g("cTap").checked = !!cfg.tapRoute; g("cPlaces").checked = !!cfg.places; g("cLayer").value = String(cfg.layer); g("cMode").value = cfg.mode; g("cAcc").value = cfg.acc;
     Array.prototype.forEach.call(document.querySelectorAll(".ccat"), function(x){ x.checked = cfg.cats.indexOf(x.dataset.c) >= 0; });
     g("qmode").value = cfg.mode; bi = cfg.layer >= 0 ? cfg.layer : biAuto; if (map) setBase();
   }
@@ -728,7 +750,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     cfg.sets = num("cSets", 1, 99, cfg.sets); cfg.reps = num("cReps", 1, 999, cfg.reps);
     cfg.pushOn = nums(g("cPush").value); cfg.light = nums(g("cLight").value);
     cfg.t1 = g("cT1").value.trim(); cfg.tO = g("cTO").value.trim(); cfg.p1 = g("cP1").value.trim(); cfg.pO = g("cPO").value.trim();
-    cfg.names = g("cNames").checked; cfg.places = g("cPlaces").checked; cfg.layer = parseInt(g("cLayer").value, 10); cfg.mode = g("cMode").value; cfg.acc = num("cAcc", 5, 100, cfg.acc);
+    cfg.names = g("cNames").checked; cfg.tapRoute = g("cTap").checked; cfg.places = g("cPlaces").checked; cfg.layer = parseInt(g("cLayer").value, 10); cfg.mode = g("cMode").value; cfg.acc = num("cAcc", 5, 100, cfg.acc);
     cfg.cats = []; Array.prototype.forEach.call(document.querySelectorAll(".ccat"), function(x){ if (x.checked) cfg.cats.push(x.dataset.c); });
     saveCfg(); applyCfg(); render(); lblUpd();
     if (map) { renderPlaces(); if (cfg.places) setTimeout(loadPlaces, 300); }
