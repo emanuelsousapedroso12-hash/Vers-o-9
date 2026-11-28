@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu treino v2.0</title>
+<meta name="theme-color" content="#1f6f5b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏃</text></svg>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#f3f5f1;--surface:#ffffff;--ink:#1c2420;--muted:#5d6b63;--line:#dde3dc;
+  --run:#1f6f5b;--push:#c2571a;--done:#e4f1ea;--today:#1f6f5b;
+  color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#131815;--surface:#1c231f;--ink:#e8eee9;--muted:#9aa89f;--line:#2c3630;--run:#4fc1a0;--push:#f0955a;--done:#1d3329;--today:#4fc1a0;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#131815;--surface:#1c231f;--ink:#e8eee9;--muted:#9aa89f;--line:#2c3630;--run:#4fc1a0;--push:#f0955a;--done:#1d3329;--today:#4fc1a0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.7rem;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:1.35rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.8rem}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.day.today{border:2px solid var(--today)}
+.day.full{background:var(--done)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.head strong{font-size:1.05rem}
+.badge{font-size:.78rem;color:var(--today);font-weight:700}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:48px;cursor:pointer;border-top:1px solid var(--line)}
+.item:first-of-type{margin-top:8px}
+.item input{width:24px;height:24px;flex:none;accent-color:var(--run)}
+.item.push input{accent-color:var(--push)}
+.item small{display:block;color:var(--muted)}
+.rest{color:var(--muted);padding:8px 0 2px}
+.run-f{display:flex;gap:8px;margin:0 0 8px 36px}.run-f label{flex:1;font-size:.8rem;color:var(--muted)}.run-f input{display:block;width:100%;margin-top:2px;border:1px solid var(--line);border-radius:8px;padding:8px;background:transparent;color:var(--ink);font:inherit;font-size:1rem}
+.u{display:flex;align-items:center;gap:4px;margin-top:2px}.run-f .u input{margin-top:0;flex:none;width:4.2em;min-width:0;text-align:right}.u span{color:var(--ink);font-weight:700;font-size:1rem}.u select{border:1px solid var(--line);border-radius:8px;padding:8px 4px;background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem}
+.goal,.live{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.track{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0}
+#gbar{height:100%;width:0;background:var(--run);border-radius:7px;transition:width .4s}
+@media (prefers-reduced-motion:reduce){#gbar{transition:none}}
+.gset{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.9rem}
+.gset input,.gset select{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem}
+.gset input{width:4.2em;text-align:right}
+.gmsg{margin-top:8px;font-size:.9rem;color:var(--muted)}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1}
+.tabs button[aria-selected="true"]{background:var(--done);border-color:var(--today);font-weight:700}
+.live{margin-bottom:12px}
+.lnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.lnums b{display:block;font-size:1.5rem;line-height:1.1}
+.lnums span{color:var(--muted);font-size:.8rem}
+#lmap{width:100%;height:420px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;z-index:0}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.3)}
+.srch{display:flex;gap:8px;margin-bottom:8px}.srch input,.srch select{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem;min-height:44px;min-width:0}.srch input{flex:1}
+.res{display:block;width:100%;text-align:left;margin-bottom:6px;font-size:.9rem}.pp{margin-top:6px;padding:8px 12px;min-height:40px}
+.vr{margin:0 0 8px 36px;padding:8px 12px;min-height:40px}
+.live .bar{margin:0}
+.pace{margin:-2px 0 8px 36px;color:var(--muted);font-size:.85rem}
+.extra{margin:-8px 0 14px;color:var(--muted);font-size:.9rem}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+.day{scroll-margin-top:12px}
+button[aria-pressed="true"]{background:var(--done);border-color:var(--today)}
+textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px;background:transparent;color:var(--ink);font:inherit;font-size:.92rem;resize:vertical;min-height:40px}
+.bar{display:flex;gap:8px;margin:0 0 16px}
+button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--today);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Meu treino</h1>
+  <p class="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.2 (ciclo reiniciado em 27/11/2026). Atualizado em 27/11/2026.</p>
+  <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
+  <div id="tab-agenda">
+  <div class="stats">
+    <div class="stat"><b id="sRun">0</b><span>corridas</span></div>
+    <div class="stat"><b id="sPush">0</b><span>dias flexão</span></div>
+    <div class="stat"><b id="sRep">0</b><span>flexões</span></div>
+    <div class="stat"><b id="sKm">0</b><span>km</span></div>
+  </div>
+  <div class="goal"><div class="ghead"><strong>🎯 Meta de corrida</strong><span id="gtxt"></span></div><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="gtrack"><div id="gbar"></div></div><div class="gset"><span>Meta:</span><input id="gkm" type="text" inputmode="decimal" aria-label="Meta em km"><span>km por</span><select id="gper"><option value="week">semana</option><option value="month">mês</option><option value="all">total</option></select></div><div class="gmsg" id="gmsg"></div></div>
+  <div class="live" id="livecard"><div class="ghead"><strong>📍 Corrida ao vivo</strong><span id="lstat">Parado</span></div><div class="lnums"><div><b id="ldist">0,00</b><span>km</span></div><div><b id="ltime">0:00</b><span>tempo</span></div><div><b id="lpace">--</b><span>min/km</span></div></div><div id="lmap" role="img" aria-label="Mapa do trajeto"></div><div class="bar" style="margin-bottom:10px"><button id="lcenter">🎯 Centralizar</button><button id="llayer">🛰️ Satélite</button></div><div class="srch"><input id="qsearch" type="search" placeholder="Pesquisar lugar ou endereço" aria-label="Pesquisar lugar"><button id="qgo" aria-label="Pesquisar">🔎</button></div><div id="qres"></div><div class="srch"><select id="qnear" aria-label="Tipo de lugar"><option value="mercado">🛒 Mercados</option><option value="comida">🍽️ Comida</option><option value="farmacia">💊 Farmácias</option><option value="parque">🌳 Parques</option><option value="agua">🚰 Água</option></select><button id="qnearbtn">Por perto</button><select id="qmode" aria-label="Modo da rota"><option value="foot">🚶 A pé</option><option value="bike">🚴 Bicicleta</option><option value="car">🚗 Carro</option></select></div><div id="rinfo" class="gmsg"></div><button id="rclear" hidden>Limpar rota e pontos</button><div id="lsplits" class="gmsg"></div><div class="bar" style="margin-bottom:8px"><button id="lperm">📍 Permitir localização</button></div><div class="bar"><button id="lstart">Iniciar</button><button id="lstop" disabled>Parar e salvar</button></div><div class="gmsg" id="lmsg">Permita a localização e mantenha a tela ligada durante a corrida.</div></div>
+  <p id="extra" class="extra"></p>
+  <div class="bar">
+    <button id="goto">Ir para hoje</button>
+    <button id="filter" aria-pressed="false">Só os feitos</button>
+  </div>
+  <div id="list"></div>
+  <div id="end" style="height:1px"></div>
+  </div>
+  <div id="tab-live" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+  var START = new Date(2026,10,26);
+  var KEY = "treino-v1";
+  var DOW = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+  var state = {}, shown = 21, onlyDone = false;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { state = {}; }
+  try { if (localStorage.getItem("treino-ciclo") !== "2") { delete state["0"]; localStorage.setItem("treino-ciclo", "2"); save(); } } catch(e) {}
+
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+  function runIdx(d){ return (4 + d) % 5; }
+  function hasPush(d){ var r = runIdx(d); return r === 0 || r === 2; }
+  function fmt(d){ var x = new Date(START); x.setDate(x.getDate()+d); return x; }
+  function todayIdx(){ var n = new Date(); n.setHours(0,0,0,0); return Math.round((n - START)/864e5); }
+  function esc(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+  function plan(d){
+    var r = runIdx(d), items = [];
+    if (r < 4) items.push({k:"run", t:"Corrida " + (r+1), s: r === 0 ? "De manhã" : "À noite" + (r===1||r===3 ? " (leve)" : "")});
+    if (hasPush(d)) {
+      var nextMorning = runIdx(d+1) === 0;
+      items.push({k:"push", t:"Flexões 5x50", s: r === 0 ? "À tarde, depois da corrida" : "Antes ou depois da corrida"});
+    }
+    return items;
+  }
+
+  var goal = {km:"100", per:"month"};
+  try { var gs = JSON.parse(localStorage.getItem("treino-meta")); if (gs) goal = gs; } catch(e) {}
+  function saveGoal(){ try { localStorage.setItem("treino-meta", JSON.stringify(goal)); } catch(e) {} }
+  function nf(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
+  function goalUpdate(){
+    var t = new Date(); t.setHours(0,0,0,0);
+    var wd = (t.getDay() + 6) % 7, ws = new Date(t), we = new Date(t), sum = 0;
+    ws.setDate(t.getDate() - wd); we.setDate(ws.getDate() + 6);
+    for (var k in state) {
+      var v = parseFloat(String(state[k].km||"").replace(",","."));
+      if (isNaN(v)) continue;
+      var dt = fmt(+k), ok = true;
+      if (goal.per === "month") ok = dt.getMonth() === t.getMonth() && dt.getFullYear() === t.getFullYear();
+      else if (goal.per === "week") ok = dt >= ws && dt <= we;
+      if (ok) sum += v;
+    }
+    var g = parseFloat(String(goal.km).replace(",",".")), pct = g > 0 ? Math.min(100, sum / g * 100) : 0;
+    document.getElementById("gbar").style.width = pct + "%";
+    document.getElementById("gtrack").setAttribute("aria-valuenow", Math.round(pct));
+    document.getElementById("gtxt").textContent = nf(sum) + " / " + (g > 0 ? nf(g) : "0") + " km";
+    document.getElementById("gmsg").textContent = !(g > 0) ? "Digite uma meta em km." : (sum >= g ? "Meta batida! 🎉" : "Faltam " + nf(g - sum) + " km (" + Math.round(pct) + "%).");
+  }
+  function paceTxt(s){
+    var km = parseFloat(String(s.km||"").replace(",",".")), tm = parseFloat(String(s.min||"").replace(",","."));
+    if (!(km > 0) || !(tm > 0)) return "";
+    if (s.unit === "h") tm *= 60;
+    var p = tm / km, m = Math.floor(p), sec = Math.round((p - m) * 60);
+    if (sec === 60) { m++; sec = 0; }
+    return "⚡ Ritmo: " + m + ":" + (sec < 10 ? "0" : "") + sec + " min/km";
+  }
+  function stats(){
+    goalUpdate(); var runs = 0, pushes = 0, km = 0;
+    for (var k in state) {
+      if (state[k].run) runs++;
+      if (state[k].push) pushes++;
+      var v = parseFloat(String(state[k].km||"").replace(",","."));
+      if (!isNaN(v)) km += v;
+    }
+    document.getElementById("sRun").textContent = runs;
+    document.getElementById("sPush").textContent = pushes;
+    document.getElementById("sRep").textContent = pushes * 250;
+    document.getElementById("sKm").textContent = (Math.round(km*10)/10).toString().replace(".",",");
+    var t = todayIdx(), streak = 0, wr = 0, wp = 0, d = t;
+    function did(i){ var s = state[i]; return !!(s && (s.run || s.push)); }
+    if (!did(t)) d = t - 1;
+    while (d >= 0) {
+      if (!plan(d).length) { d--; continue; }
+      if (did(d)) { streak++; d--; } else break;
+    }
+    for (var i = Math.max(0, t-6); i <= t; i++) { if (state[i]) { if (state[i].run) wr++; if (state[i].push) wp++; } }
+    document.getElementById("extra").textContent = "🔥 Sequência: " + streak + (streak === 1 ? " dia" : " dias") + " sem falhar. Últimos 7 dias: " + wr + " corridas e " + wp + " dias de flexão.";
+  }
+
+  function render(){
+    var html = "", t = todayIdx(), count = 0;
+    if (onlyDone) shown = Math.max(shown, t + 1);
+    stats();
+    for (var d = 0; d < shown; d++) {
+      var items = plan(d), st = state[d] || {};
+      var any = items.some(function(i){ return st[i.k]; });
+      if (onlyDone && !any) continue;
+      count++;
+      var date = fmt(d);
+      var all = items.length && items.every(function(i){ return st[i.k]; });
+      html += '<section class="day' + (d===t?' today':'') + (all?' full':'') + '">';
+      html += '<div class="head"><strong>' + DOW[date.getDay()] + ', ' + date.getDate() + '/' + (date.getMonth()+1) + '</strong>';
+      html += (d===t ? '<span class="badge">Hoje</span>' : (all ? '<span class="badge">Feito ✓</span>' : '')) + '</div>';
+      if (!items.length) html += '<div class="rest">😴 Descanso total</div>';
+      items.forEach(function(i){
+        html += '<label class="item ' + i.k + '"><input type="checkbox" data-d="' + d + '" data-k="' + i.k + '"' + (st[i.k]?' checked':'') + '><span>' + (i.k==="run"?"🏃 ":"💪 ") + i.t + '<small>' + i.s + '</small></span></label>';
+        if (i.k === "run") html += '<div class="run-f"><label>Distância<div class="u"><input type="text" inputmode="decimal" placeholder="6" data-d="' + d + '" data-f="km" value="' + esc(st.km) + '"><span>km</span></div></label><label>Tempo<div class="u"><input type="text" inputmode="decimal" placeholder="30" data-d="' + d + '" data-f="min" value="' + esc(st.min) + '"><select data-d="' + d + '" data-f="unit"><option value="min"' + (st.unit!=="h"?' selected':'') + '>minutos</option><option value="h"' + (st.unit==="h"?' selected':'') + '>horas</option></select></div></label></div><div class="pace" data-p="' + d + '">' + paceTxt(st) + '</div>' + (st.route ? '<button class="vr" data-vr="' + d + '">🗺️ Ver trajeto no mapa</button>' : '');
+      });
+      if (items.length) html += '<textarea data-d="' + d + '" placeholder="Anotações (como foi, ritmo…)">' + esc(st.note) + '</textarea>';
+      html += '</section>';
+    }
+    if (onlyDone && !count) html = '<p class="empty">Nenhum treino marcado ainda.</p>';
+    document.getElementById("list").innerHTML = html;
+  }
+
+  var list = document.getElementById("list");
+  list.addEventListener("change", function(e){
+    var el = e.target; if (!el.dataset.k) return;
+    var d = el.dataset.d, y = window.scrollY; state[d] = state[d] || {};
+    state[d][el.dataset.k] = el.checked; save(); render(); window.scrollTo(0, y);
+  });
+  list.addEventListener("input", function(e){
+    var el = e.target, d = el.dataset.d; if (d == null) return;
+    state[d] = state[d] || {};
+    if (el.tagName === "TEXTAREA") state[d].note = el.value;
+    else if (el.dataset.f) { state[d][el.dataset.f] = el.value; stats(); var pe = document.querySelector('[data-p="' + d + '"]'); if (pe) pe.textContent = paceTxt(state[d]); }
+    save();
+  });
+  var live = {watch:null, pts:[], dist:0, startT:0, tick:null, lock:null, on:false, splits:[], lastSplit:0};
+  function lmsg(m){ document.getElementById("lmsg").textContent = m; }
+  function hav(a, b){
+    var r = Math.PI/180, dLa = (b.lat-a.lat)*r, dLo = (b.lon-a.lon)*r;
+    var x = Math.pow(Math.sin(dLa/2),2) + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.pow(Math.sin(dLo/2),2);
+    return 2*6371*Math.asin(Math.sqrt(x));
+  }
+  function clock(ms){
+    var s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor(s%3600/60), q = s%60;
+    return (h ? h + ":" + (m<10?"0":"") + m : m) + ":" + (q<10?"0":"") + q;
+  }
+  var map = null, base = null, sat = false, line = null, me = null, acc = null, follow = true, viewing = false, startM = null;
+  var bi = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? 1 : 0;
+  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri"]];
+  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%3][0]; }
+  function initMap(){
+    if (map) return true;
+    if (typeof L === "undefined") { lmsg("Mapa indisponível. Confira a internet."); return false; }
+    L.Control.Zoom.prototype.options.zoomInTitle = "Aproximar"; L.Control.Zoom.prototype.options.zoomOutTitle = "Afastar";
+    map = L.map("lmap").setView([-14.2, -51.9], 4); setBase();
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com" title="Biblioteca de mapas">Leaflet</a>');
+    map.on("popupopen", function(e){ var c = e.popup.getElement && e.popup.getElement(), b = c && c.querySelector(".leaflet-popup-close-button"); if (b) { b.setAttribute("aria-label", "Fechar"); b.setAttribute("title", "Fechar"); } });
+    line = L.polyline([], {color:"#1a73e8", weight:6, opacity:.9}).addTo(map);
+    map.on("dragstart", function(){ follow = false; });
+    map.on("contextmenu", function(e){ setDest(e.latlng.lat, e.latlng.lng, "Ponto no mapa"); });
+    return true;
+  }
+  function showMe(pt, accu){
+    if (!initMap()) return;
+    var ll = [pt.lat, pt.lon];
+    if (!me) me = L.marker(ll, {icon:L.divIcon({className:"", html:'<div class="me"></div>', iconSize:[18,18]})}).addTo(map); else me.setLatLng(ll);
+    if (!acc) acc = L.circle(ll, {radius:accu||0, color:"#1a73e8", weight:1, fillOpacity:.1}).addTo(map); else { acc.setLatLng(ll); acc.setRadius(accu||0); }
+    if (follow && !viewing) map.setView(ll, Math.max(map.getZoom(), 17));
+  }
+  function draw(){
+    if (document.getElementById("tab-live").hidden || !initMap()) return;
+    line.setLatLngs(live.pts.map(function(o){ return [o.lat, o.lon]; }));
+  }
+  function showHere(){
+    if (live.on || viewing || !navigator.geolocation || !initMap()) return;
+    navigator.geolocation.getCurrentPosition(function(p){
+      if (viewing) return; follow = true;
+      showMe({lat:p.coords.latitude, lon:p.coords.longitude}, p.coords.accuracy);
+      map.setView([p.coords.latitude, p.coords.longitude], 16);
+    }, function(){}, {enableHighAccuracy:true, timeout:10000});
+  }
+  function showRoute(r){
+    if (!initMap() || !r.length) return;
+    viewing = true; follow = false;
+    line.setLatLngs(r);
+    if (startM) map.removeLayer(startM);
+    startM = L.circleMarker(r[0], {radius:8, color:"#fff", weight:3, fillColor:"#2e7d32", fillOpacity:1}).addTo(map);
+    map.invalidateSize(); map.fitBounds(line.getBounds(), {padding:[24,24]});
+    lmsg("Mostrando o trajeto salvo. Toque em Centralizar para voltar à sua posição.");
+  }
+  var destM = null, routeL = null, poiG = null, dest = null;
+  var CATS = {mercado:'nwr[shop~"supermarket|convenience"]', comida:'nwr[amenity~"restaurant|cafe|fast_food|bar"]', farmacia:'nwr[amenity=pharmacy]', parque:'nwr[leisure~"park|playground"]', agua:'nwr[amenity~"drinking_water|fountain"]'};
+  function $(id){ return document.getElementById(id); }
+  function myPos(cb){
+    if (me) { var p = me.getLatLng(); return cb({lat:p.lat, lon:p.lng}); }
+    if (!navigator.geolocation) return lmsg("Este navegador não tem localização.");
+    navigator.geolocation.getCurrentPosition(function(g){ cb({lat:g.coords.latitude, lon:g.coords.longitude}); }, function(){ lmsg("Preciso da sua localização. Toque em Permitir localização."); }, {enableHighAccuracy:true, timeout:10000});
+  }
+  function popupFor(la, lo, nm){
+    var d = document.createElement("div"), b = document.createElement("button");
+    d.innerHTML = "<b>" + esc(nm) + "</b><br>"; b.className = "pp"; b.textContent = "➡️ Rota até aqui";
+    b.onclick = function(){ routeTo(la, lo, nm); }; d.appendChild(b); return d;
+  }
+  function setDest(la, lo, nm){
+    if (!initMap()) return;
+    dest = {lat:la, lon:lo, name:nm};
+    if (destM) map.removeLayer(destM);
+    destM = L.marker([la, lo], {icon:L.divIcon({className:"", html:'<div style="font-size:30px;line-height:30px">📍</div>', iconSize:[30,30], iconAnchor:[15,30], popupAnchor:[0,-28]})}).addTo(map).bindPopup(popupFor(la, lo, nm)).openPopup();
+    follow = false; map.setView([la, lo], Math.max(map.getZoom(), 15));
+  }
+  function routeTo(la, lo, nm){
+    myPos(function(a){
+      var m = $("qmode").value; $("rinfo").textContent = "Calculando rota…";
+      fetch("https://routing.openstreetmap.de/routed-" + m + "/route/v1/driving/" + a.lon + "," + a.lat + ";" + lo + "," + la + "?overview=full&geometries=geojson")
+      .then(function(r){ return r.json(); }).then(function(j){
+        var rt = j.routes && j.routes[0]; if (!rt) throw 0;
+        if (routeL) map.removeLayer(routeL);
+        routeL = L.geoJSON(rt.geometry, {style:{color:"#e8710a", weight:6, opacity:.9}}).addTo(map);
+        viewing = true; follow = false; map.closePopup(); map.fitBounds(routeL.getBounds(), {padding:[30,30]});
+        var mn = Math.round(rt.duration/60);
+        $("rinfo").textContent = "➡️ " + nm + ": " + nf(rt.distance/1000) + " km, cerca de " + (mn >= 60 ? Math.floor(mn/60) + " h " + (mn%60) + " min" : mn + " min");
+        $("rclear").hidden = false; dest = {lat:la, lon:lo, name:nm};
+      }).catch(function(){ $("rinfo").textContent = "Não consegui calcular a rota agora."; });
+    });
+  }
+  function nearby(){
+    myPos(function(a){
+      var sel = $("qnear"), q = '[out:json][timeout:20];' + CATS[sel.value] + '(around:2000,' + a.lat + ',' + a.lon + ');out center 40;';
+      lmsg("Buscando por perto…");
+      fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data=" + encodeURIComponent(q)})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!initMap()) return;
+        if (poiG) map.removeLayer(poiG); poiG = L.layerGroup().addTo(map); var n = 0;
+        j.elements.forEach(function(e){
+          var la = e.lat != null ? e.lat : (e.center && e.center.lat), lo = e.lon != null ? e.lon : (e.center && e.center.lon);
+          if (la == null) return; n++;
+          L.circleMarker([la, lo], {radius:9, color:"#fff", weight:2, fillColor:"#d93025", fillOpacity:1}).bindPopup(popupFor(la, lo, (e.tags && e.tags.name) || sel.selectedOptions[0].text)).addTo(poiG);
+        });
+        follow = false; viewing = false; map.setView([a.lat, a.lon], 15);
+        lmsg(n ? n + " lugares em até 2 km. Toque num ponto vermelho para ver a rota." : "Nada encontrado por perto.");
+      }).catch(function(){ lmsg("Não consegui buscar agora. Tente de novo."); });
+    });
+  }
+  function search(){
+    var q = $("qsearch").value.trim(); if (!q) return;
+    var vb = ""; if (me) { var p = me.getLatLng(); vb = "&viewbox=" + (p.lng-.5) + "," + (p.lat+.5) + "," + (p.lng+.5) + "," + (p.lat-.5); }
+    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=pt-BR&q=" + encodeURIComponent(q) + vb)
+    .then(function(r){ return r.json(); }).then(function(j){
+      var el = $("qres"); el.innerHTML = "";
+      if (!j.length) { el.textContent = "Nada encontrado."; return; }
+      j.forEach(function(r){
+        var b = document.createElement("button"); b.className = "res"; b.textContent = r.display_name;
+        b.onclick = function(){ el.innerHTML = ""; setDest(+r.lat, +r.lon, r.display_name.split(",")[0]); }; el.appendChild(b);
+      });
+    }).catch(function(){ $("qres").textContent = "Não consegui pesquisar agora."; });
+  }
+  $("qgo").onclick = search;
+  $("qsearch").onkeydown = function(e){ if (e.key === "Enter") search(); };
+  $("qnearbtn").onclick = nearby;
+  $("qmode").onchange = function(){ if (dest && routeL) routeTo(dest.lat, dest.lon, dest.name); };
+  $("rclear").onclick = function(){
+    [routeL, destM, poiG].forEach(function(l){ if (l && map) map.removeLayer(l); });
+    routeL = destM = poiG = dest = null; $("rinfo").textContent = ""; this.hidden = true; $("qres").innerHTML = "";
+  };
+  function simp(p){
+    var n = Math.ceil(p.length/400), o = [];
+    for (var i = 0; i < p.length; i += n) o.push([Math.round(p[i].lat*1e5)/1e5, Math.round(p[i].lon*1e5)/1e5]);
+    var l = p[p.length-1]; o.push([Math.round(l.lat*1e5)/1e5, Math.round(l.lon*1e5)/1e5]);
+    return o;
+  }
+  function renderSplits(){
+    document.getElementById("lsplits").innerHTML = live.splits.map(function(ms, i){ return "Km " + (i+1) + ": " + clock(ms); }).join("<br>");
+  }
+  document.getElementById("list").addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-vr]") : null; if (!b) return;
+    var r = (state[b.dataset.vr] || {}).route; if (!r) return;
+    tab(2); showRoute(r);
+  });
+  document.getElementById("lcenter").onclick = function(){
+    follow = true; viewing = false; draw();
+    if (me && map) map.setView(me.getLatLng(), 17); else showHere();
+  };
+  document.getElementById("llayer").onclick = function(){ bi = (bi + 1) % 3; if (initMap()) setBase(); };
+  function liveUI(){
+    var ms = Date.now() - live.startT;
+    document.getElementById("ldist").textContent = (Math.round(live.dist*100)/100).toFixed(2).replace(".",",");
+    document.getElementById("ltime").textContent = clock(ms);
+    var pc = live.dist > 0.05 ? ms/60000/live.dist : 0, m = Math.floor(pc), q = Math.round((pc-m)*60);
+    if (q === 60) { m++; q = 0; }
+    document.getElementById("lpace").textContent = pc ? m + ":" + (q<10?"0":"") + q : "--";
+  }
+  function onPos(pos){
+    var c = pos.coords; showMe({lat:c.latitude, lon:c.longitude}, c.accuracy); if (c.accuracy > 30) return;
+    var pt = {lat:c.latitude, lon:c.longitude}, last = live.pts[live.pts.length-1];
+    if (last) { var dk = hav(last, pt); if (dk < 0.005) return; live.dist += dk; }
+    if (!last && map) { if (startM) map.removeLayer(startM); startM = L.circleMarker([pt.lat, pt.lon], {radius:8, color:"#fff", weight:3, fillColor:"#2e7d32", fillOpacity:1}).addTo(map); }
+    live.pts.push(pt);
+    while (live.splits.length < Math.floor(live.dist)) { var nw = Date.now(); live.splits.push(nw - live.lastSplit); live.lastSplit = nw; renderSplits(); }
+    liveUI(); draw();
+    document.getElementById("lstat").textContent = "Correndo";
+  }
+  function onErr(e){
+    lmsg(e.code === 1 ? "Localização bloqueada. Toque no cadeado ao lado do endereço do site, abra Permissões e permita Localização." : "Não consegui pegar o GPS. Tente ao ar livre.");
+    if (e.code === 1) endLive(false);
+  }
+  function getLock(){ try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ live.lock = l; }).catch(function(){}); } catch(e) {} }
+  function endLive(saveIt){
+    if (live.watch !== null) navigator.geolocation.clearWatch(live.watch);
+    clearInterval(live.tick); live.watch = null; live.on = false;
+    try { if (live.lock) live.lock.release(); } catch(e) {}
+    document.getElementById("lstart").disabled = false; document.getElementById("lstop").disabled = true;
+    document.getElementById("lstat").textContent = "Parado";
+    if (!saveIt) return;
+    var ms = Date.now() - live.startT;
+    if (live.dist < 0.05) { lmsg("Corrida muito curta, não salvei."); return; }
+    var t = Math.max(0, todayIdx()); state[t] = state[t] || {};
+    state[t].run = true; state[t].km = (Math.round(live.dist*100)/100).toString().replace(".",",");
+    state[t].min = (Math.round(ms/6000)/10).toString().replace(".",","); state[t].unit = "min"; state[t].route = simp(live.pts);
+    save(); render();
+    lmsg("Salvo em hoje: " + state[t].km + " km em " + state[t].min + " min.");
+  }
+  document.getElementById("lstart").onclick = function(){
+    if (!navigator.geolocation) { lmsg("Este navegador não tem localização."); return; }
+    live.pts = []; live.dist = 0; live.startT = Date.now(); live.on = true; live.splits = []; live.lastSplit = live.startT; follow = true; viewing = false; renderSplits(); if (map) { line.setLatLngs([]); if (startM) { map.removeLayer(startM); startM = null; } }
+    this.disabled = true; document.getElementById("lstop").disabled = false;
+    document.getElementById("lstat").textContent = "Buscando GPS…";
+    lmsg("Mantenha a tela ligada. Se bloquear, o GPS pode parar.");
+    live.watch = navigator.geolocation.watchPosition(onPos, onErr, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+    live.tick = setInterval(liveUI, 1000); getLock(); liveUI(); draw();
+  };
+  function permUI(st){
+    var b = document.getElementById("lperm");
+    if (st === "granted") { b.textContent = "✅ Localização permitida"; b.disabled = true; }
+    else if (st === "denied") { b.textContent = "Bloqueada. Toque para tentar de novo"; b.disabled = false; lmsg("Localização bloqueada. Toque no cadeado ao lado do endereço do site, abra Permissões e permita Localização."); }
+    else { b.textContent = "📍 Permitir localização"; b.disabled = false; }
+  }
+  try { if (navigator.permissions) navigator.permissions.query({name:"geolocation"}).then(function(r){ permUI(r.state); r.onchange = function(){ permUI(r.state); }; }).catch(function(){}); } catch(e) {}
+  document.getElementById("lperm").onclick = function(){
+    if (!navigator.geolocation) { lmsg("Este navegador não tem localização."); return; }
+    lmsg("Aguardando sua resposta…");
+    navigator.geolocation.getCurrentPosition(
+      function(){ permUI("granted"); lmsg("Localização permitida. Pode iniciar a corrida."); },
+      function(e){ if (e.code === 1) permUI("denied"); else lmsg("Não consegui pegar o GPS agora. Tente ao ar livre."); },
+      {enableHighAccuracy:true, timeout:15000}
+    );
+  };
+  document.getElementById("lstop").onclick = function(){ endLive(true); };
+  document.addEventListener("visibilitychange", function(){ if (live.on && !document.hidden) getLock(); });
+  draw();
+  document.getElementById("tab-live").appendChild(document.getElementById("livecard"));
+  function tab(n){
+    var a = n === 1;
+    document.getElementById("tab-agenda").hidden = !a; document.getElementById("tab-live").hidden = a;
+    document.getElementById("t1").setAttribute("aria-selected", a); document.getElementById("t2").setAttribute("aria-selected", !a);
+    window.scrollTo(0, 0); if (!a) { draw(); if (map) map.invalidateSize(); showHere(); }
+  }
+  document.getElementById("t1").onclick = function(){ tab(1); };
+  document.getElementById("t2").onclick = function(){ tab(2); };
+  var gk = document.getElementById("gkm"), gp = document.getElementById("gper");
+  gk.value = goal.km; gp.value = goal.per;
+  gk.oninput = function(){ goal.km = gk.value; saveGoal(); goalUpdate(); };
+  gp.onchange = function(){ goal.per = gp.value; saveGoal(); goalUpdate(); };
+  document.getElementById("goto").onclick = function(){
+    var el = document.querySelector(".day.today");
+    if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
+  };
+  var fb = document.getElementById("filter");
+  fb.onclick = function(){
+    onlyDone = !onlyDone; fb.setAttribute("aria-pressed", onlyDone);
+    fb.textContent = onlyDone ? "Ver todos" : "Só os feitos";
+    render(); window.scrollTo(0,0);
+  };
+  try {
+    new IntersectionObserver(function(es){
+      if (es[0].isIntersecting && !onlyDone) { shown += 14; render(); }
+    }, {rootMargin:"600px"}).observe(document.getElementById("end"));
+  } catch(e) {}
+  render();
+  var t0 = document.querySelector(".day.today");
+  if (t0 && todayIdx() > 0) t0.scrollIntoView({block:"start"});
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+</script>
+</body>
+</html>
