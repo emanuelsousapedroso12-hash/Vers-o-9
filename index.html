@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu treino v2.9</title>
+<title>Meu treino v2.9.1</title>
 <meta name="theme-color" content="#1f6f5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -103,7 +103,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <div class="top"><h1 id="ttl">Meu treino</h1><button id="gear" type="button" aria-label="Configurações">⚙️</button></div>
   <p class="sub" id="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.9 (mais zoom e toque no mapa para medir distância).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.9.1 (mais zoom e toque no mapa para medir distância).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -350,8 +350,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   var map = null, base = null, sat = false, line = null, me = null, acc = null, follow = true, viewing = false, startM = null;
   var bi = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? 1 : 0;
   var biAuto = bi; if (cfg.layer >= 0 && cfg.layer <= 3) bi = cfg.layer;
-  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri",18],["Google","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"]];
-  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:22, maxNativeZoom:l[3] || 19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%BASES.length][0]; document.getElementById("lmap").classList.toggle("gdark", bi === 3); }
+  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri",16],["Google","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"]];
+  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:22, maxNativeZoom:l[3] || 19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%BASES.length][0]; document.getElementById("lmap").classList.toggle("gdark", bi === 3); map.setMaxZoom(bi === 2 ? 19 : 21); }
   function initMap(){
     if (map) return true;
     if (typeof L === "undefined") { lmsg("Mapa indisponível. Confira a internet."); return false; }
