@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu treino v2.7</title>
+<title>Meu treino v2.8</title>
 <meta name="theme-color" content="#1f6f5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -103,7 +103,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <div class="top"><h1 id="ttl">Meu treino</h1><button id="gear" type="button" aria-label="Configurações">⚙️</button></div>
   <p class="sub" id="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.7 (meta editável nas configurações e mapa estilo Google).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.8 (mapa mostra todos os lugares com nome e localização).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -163,6 +163,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <label class="chk"><input class="ccat" data-c="igreja" type="checkbox"><span>⛪ Igrejas</span></label>
 <label class="chk"><input class="ccat" data-c="hotel" type="checkbox"><span>🏨 Hotéis</span></label>
 <label class="chk"><input class="ccat" data-c="atracao" type="checkbox"><span>🎡 Atrações</span></label>
+<label class="chk"><input class="ccat" data-c="outros" type="checkbox"><span>📍 Outros lugares com nome (lojas, escolas, bancos...)</span></label>
 </div>
 <label class="chk"><input id="cNames" type="checkbox"><span>Mostrar nomes ao lado dos lugares (aproxime o mapa)</span></label>
 <div class="cfg2"><label>Estilo do mapa<select id="cLayer"><option value="-1">Automático</option><option value="0">Mapa</option><option value="1">Escuro</option><option value="2">Satélite</option><option value="3">Google (azul escuro)</option></select></label><label>Rota padrão<select id="cMode"><option value="foot">A pé</option><option value="bike">Bicicleta</option><option value="car">Carro</option></select></label></div>
@@ -191,7 +192,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
   var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, pushOn:[1,3], light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", layer:-1, mode:"foot", acc:25, places:true, names:true, cats:["mercado","comida","farmacia","parque","agua","padaria","posto","academia","hospital"]};
   var cfg = {};
-  (function(){ var sv = {}; try { sv = JSON.parse(localStorage.getItem("treino-cfg")) || {}; } catch(e) {} for (var k in DEF) cfg[k] = sv[k] != null ? sv[k] : DEF[k]; })();
+  (function(){ var sv = {}; try { sv = JSON.parse(localStorage.getItem("treino-cfg")) || {}; } catch(e) {} for (var k in DEF) cfg[k] = sv[k] != null ? sv[k] : DEF[k];
+    try { if (localStorage.getItem("treino-cats28") !== "1") { ["igreja","hotel","atracao","outros"].forEach(function(c){ if (cfg.cats.indexOf(c) < 0) cfg.cats.push(c); }); localStorage.setItem("treino-cfg", JSON.stringify(cfg)); localStorage.setItem("treino-cats28", "1"); } } catch(e) {} })();
   function saveCfg(){ try { localStorage.setItem("treino-cfg", JSON.stringify(cfg)); } catch(e) {} }
   function cyc(){ return cfg.runs + cfg.rest; }
   function runIdx(d){ var n = cyc(); return (((cfg.offset + d) % n) + n) % n; }
@@ -466,7 +468,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (!open) open = tbl[y].some(function(p){ return p[1] <= p[0] && mi < p[1]; });
     return open;
   }
-  var PCAT = {mercado:"🛒", comida:"🍽️", farmacia:"💊", parque:"🌳", agua:"🚰", padaria:"🥖", posto:"⛽", academia:"🏋️", hospital:"🏥", igreja:"⛪", hotel:"🏨", atracao:"🎡"};
+  var PCAT = {mercado:"🛒", comida:"🍽️", farmacia:"💊", parque:"🌳", agua:"🚰", padaria:"🥖", posto:"⛽", academia:"🏋️", hospital:"🏥", igreja:"⛪", hotel:"🏨", atracao:"🎡", outros:"📍"};
   function catOf(t){
     if (/^(supermarket|convenience)$/.test(t.shop || "")) return "mercado";
     if (t.shop === "bakery") return "padaria";
@@ -482,10 +484,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (/^(attraction|museum|viewpoint)$/.test(tr)) return "atracao";
     if (t.leisure === "park") return "parque";
     if (t.leisure === "fitness_centre") return "academia";
+    if (t.name && (t.shop || t.amenity || t.tourism || t.office || t.craft || t.healthcare || t.historic || t.leisure)) return "outros";
     return null;
   }
   var placesG = null, placeItems = [], placeBox = null, placeBusy = false, placeT = 0, placeTimer = null;
-  var PQ = 'nwr[shop~"^(supermarket|convenience|bakery)$"]BB;nwr[amenity~"^(restaurant|cafe|fast_food|pharmacy|fuel|drinking_water|hospital|clinic|place_of_worship)$"]BB;nwr[tourism~"^(hotel|hostel|guest_house|attraction|museum|viewpoint)$"]BB;nwr[leisure~"^(park|fitness_centre)$"]BB;';
+  function iconFor(t, c){
+    if (c !== "outros") return PCAT[c];
+    var a = t.amenity || "";
+    if (/^(school|kindergarten|college|university)$/.test(a)) return "🏫";
+    if (/^(bank|atm)$/.test(a)) return "🏦";
+    if (a === "post_office") return "📮";
+    if (/^(bus_station|taxi)$/.test(a)) return "🚌";
+    if (/^(police|townhall|community_centre|courthouse)$/.test(a)) return "🏛️";
+    if (/^(dentist|doctors|veterinary)$/.test(a) || t.healthcare) return "⚕️";
+    if (/^(bar|pub|nightclub|ice_cream)$/.test(a)) return "🍹";
+    if (t.shop) return "🛍️";
+    if (t.office) return "🏢";
+    if (t.craft) return "🔧";
+    if (t.historic) return "🏛️";
+    if (t.leisure) return "⚽";
+    return "📍";
+  }
+  var PQ = 'nwr[shop~"^(supermarket|convenience|bakery)$"]BB;nwr[amenity~"^(restaurant|cafe|fast_food|pharmacy|fuel|drinking_water|hospital|clinic|place_of_worship)$"]BB;nwr[tourism~"^(hotel|hostel|guest_house|attraction|museum|viewpoint)$"]BB;nwr[leisure~"^(park|fitness_centre)$"]BB;' +
+    'nwr[name][shop]BB;nwr[name][office]BB;nwr[name][craft]BB;nwr[name][healthcare]BB;nwr[name][historic]BB;nwr[name][leisure]BB;nwr[name][tourism]BB;' +
+    'nwr[name][amenity][amenity!~"^(parking|parking_space|parking_entrance|bench|waste_basket|bicycle_parking|motorcycle_parking|shelter|recycling|vending_machine|post_box|grave_yard|toilets)$"]BB;';
   function placesUI(m){ var e = document.getElementById("pinfo"); if (e) e.textContent = m; }
   function renderPlaces(){
     if (!map) return;
@@ -498,7 +520,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       n++; if (it.st === true) o++; else if (it.st === false) f++; else u++;
       var k = it.st === true ? "o" : it.st === false ? "c" : "u";
       var pre = (it.st === true ? "🟢 Aberto agora" : it.st === false ? "🔴 Fechado agora" : "⚪ Horário não informado") + " · ";
-      var mk = L.marker([it.la, it.lo], {icon:L.divIcon({className:"", html:'<div class="pin ' + k + '">' + PCAT[it.c] + '</div><span class="pl">' + esc(it.name) + '</span>', iconSize:[32,32], iconAnchor:[16,16]}), title:it.name, alt:it.name});
+      var mk = L.marker([it.la, it.lo], {icon:L.divIcon({className:"", html:'<div class="pin ' + k + '">' + (it.ic || PCAT[it.c]) + '</div><span class="pl">' + esc(it.name) + '</span>', iconSize:[32,32], iconAnchor:[16,16]}), title:it.name, alt:it.name});
       mk.on("click", function(){ routeTo(it.la, it.lo, it.name, pre); });
       mk.addTo(placesG);
     });
@@ -513,14 +535,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (wait > 0) { clearTimeout(placeTimer); placeTimer = setTimeout(loadPlaces, wait); return; }
     var pb = b.pad(0.5), bb = pb.getSouth().toFixed(5) + "," + pb.getWest().toFixed(5) + "," + pb.getNorth().toFixed(5) + "," + pb.getEast().toFixed(5);
     placeBusy = true; placeT = Date.now(); placesUI("Buscando lugares…");
-    fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data=" + encodeURIComponent('[out:json][timeout:25];(' + PQ.replace(/BB/g, "(" + bb + ")") + ');out center 400;')})
+    fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data=" + encodeURIComponent('[out:json][timeout:25];(' + PQ.replace(/BB/g, "(" + bb + ")") + ');out center 600;')})
     .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
       var items = [];
       j.elements.forEach(function(e){
         var la = e.lat != null ? e.lat : (e.center && e.center.lat), lo = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {}, c = catOf(tg);
         if (la == null || !c) return;
         var oh = tg.opening_hours || "";
-        items.push({la:la, lo:lo, c:c, name:tg.name || "Lugar sem nome", oh:oh, st:openState(oh)});
+        items.push({la:la, lo:lo, c:c, ic:iconFor(tg, c), name:tg.name || "Lugar sem nome", oh:oh, st:openState(oh)});
       });
       placeItems = items; placeBox = pb; placeBusy = false; renderPlaces();
     }).catch(function(){ placeBusy = false; placesUI("Não consegui carregar os lugares agora. Tento de novo quando você mexer no mapa."); });
