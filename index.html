@@ -29,7 +29,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS
 main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
 h1{font-size:1.7rem;margin:0 0 4px;letter-spacing:-.02em}
 .sub{color:var(--muted);margin:0 0 16px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:20px}
+.stats .stat{grid-column:span 2}.stats .stat:nth-child(n+4){grid-column:span 3}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
 .stat b{display:block;font-size:1.35rem;line-height:1.1}
 .stat span{color:var(--muted);font-size:.8rem}
@@ -87,7 +88,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <h1>Meu treino</h1>
   <p class="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.3 (GPS mais preciso, tempo em h e min, exercícios extras).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.4 (GPS mais preciso, tempo em h e min, exercícios extras no topo).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -95,6 +96,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="stat"><b id="sPush">0</b><span>dias flexão</span></div>
     <div class="stat"><b id="sRep">0</b><span>flexões</span></div>
     <div class="stat"><b id="sKm">0</b><span>km</span></div>
+    <div class="stat"><b id="sEx">0</b><span>exercícios extras</span></div>
   </div>
   <div class="goal"><div class="ghead"><strong>🎯 Meta de corrida</strong><span id="gtxt"></span></div><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="gtrack"><div id="gbar"></div></div><div class="gset"><span>Meta:</span><input id="gkm" type="text" inputmode="decimal" aria-label="Meta em km"><span>km por</span><select id="gper"><option value="week">semana</option><option value="month">mês</option><option value="all">total</option></select></div><div class="gmsg" id="gmsg"></div></div>
   <div class="live" id="livecard"><div class="ghead"><strong>📍 Corrida ao vivo</strong><span id="lstat">Parado</span></div><div class="lnums"><div><b id="ldist">0,00</b><span>km</span></div><div><b id="ltime">0:00</b><span>tempo</span></div><div><b id="lpace">--</b><span>min/km</span></div></div><div id="lmap" role="img" aria-label="Mapa do trajeto"></div><div class="bar" style="margin-bottom:10px"><button id="lcenter">🎯 Centralizar</button><button id="llayer">🛰️ Satélite</button></div><div class="srch"><input id="qsearch" type="search" placeholder="Pesquisar lugar ou endereço" aria-label="Pesquisar lugar"><button id="qgo" aria-label="Pesquisar">🔎</button></div><div id="qres"></div><div class="srch"><select id="qnear" aria-label="Tipo de lugar"><option value="mercado">🛒 Mercados</option><option value="comida">🍽️ Comida</option><option value="farmacia">💊 Farmácias</option><option value="parque">🌳 Parques</option><option value="agua">🚰 Água</option></select><button id="qnearbtn">Por perto</button><select id="qmode" aria-label="Modo da rota"><option value="foot">🚶 A pé</option><option value="bike">🚴 Bicicleta</option><option value="car">🚗 Carro</option></select></div><div id="rinfo" class="gmsg"></div><button id="rclear" hidden>Limpar rota e pontos</button><div id="lsplits" class="gmsg"></div><div class="bar" style="margin-bottom:8px"><button id="lperm">📍 Permitir localização</button></div><div class="bar"><button id="lstart">Iniciar</button><button id="lstop" disabled>Parar e salvar</button></div><div class="gmsg" id="lmsg">Permita a localização e mantenha a tela ligada durante a corrida.</div></div>
@@ -172,8 +174,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     return "⚡ Ritmo: " + m + ":" + (sec < 10 ? "0" : "") + sec + " min/km";
   }
   function stats(){
-    goalUpdate(); var runs = 0, pushes = 0, km = 0;
+    goalUpdate(); var runs = 0, pushes = 0, km = 0, extras = 0;
     for (var k in state) {
+      extras += (state[k].extras || []).length;
       if (state[k].run) runs++;
       if (state[k].push) pushes++;
       var v = parseFloat(String(state[k].km||"").replace(",","."));
@@ -182,6 +185,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     document.getElementById("sRun").textContent = runs;
     document.getElementById("sPush").textContent = pushes;
     document.getElementById("sRep").textContent = pushes * 250;
+    document.getElementById("sEx").textContent = extras;
     document.getElementById("sKm").textContent = (Math.round(km*10)/10).toString().replace(".",",");
     var t = todayIdx(), streak = 0, wr = 0, wp = 0, d = t;
     function did(i){ var s = state[i]; return !!(s && (s.run || s.push)); }
