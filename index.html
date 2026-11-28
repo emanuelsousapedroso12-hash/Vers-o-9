@@ -79,13 +79,15 @@ textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8p
 .bar{display:flex;gap:8px;margin:0 0 16px}
 button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--today);outline-offset:2px}
+.run-f label:first-child{flex:.8}.run-f label:last-child{flex:1.3}.run-f .u.t input{width:2.9em}
+.extras{margin:0 0 8px 36px}.ex{display:flex;gap:6px;align-items:center;margin-bottom:6px}.ex input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:8px;padding:8px;background:transparent;color:var(--ink);font:inherit;font-size:.92rem}.ex .exs{flex:none;width:4.6em;text-align:center}.ex input[type=checkbox]{flex:none;width:22px;height:22px}.xdel{flex:none;min-height:36px;padding:4px 10px}.xadd{min-height:40px;padding:8px 12px}
 </style>
 </head>
 <body>
 <main>
   <h1>Meu treino</h1>
   <p class="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.2 (ciclo reiniciado em 27/11/2026). Atualizado em 27/11/2026.</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.3 (GPS mais preciso, tempo em h e min, exercícios extras).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -106,6 +108,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   </div>
   <div id="tab-live" hidden></div>
 </main>
+<datalist id="exlist"><option value="Agachamento"><option value="Prancha"><option value="Abdominal"><option value="Barra fixa"><option value="Afundo"><option value="Polichinelo"><option value="Burpee"><option value="Mergulho (tríceps)"></datalist>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -114,6 +117,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   var DOW = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
   var state = {}, shown = 21, onlyDone = false;
   try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { state = {}; }
+  (function(){ try { if (localStorage.getItem("treino-tempo") !== "1") {
+    for (var k in state) { var e = state[k]; if (!e) continue;
+      var v = parseFloat(String(e.min == null ? "" : e.min).replace(",", "."));
+      if (!isNaN(v)) { var tot = Math.round(e.unit === "h" ? v * 60 : v); e.h = tot >= 60 ? String(Math.floor(tot / 60)) : ""; e.min = String(tot % 60); }
+      delete e.unit; }
+    localStorage.setItem("treino-tempo", "1"); save(); } } catch(e) {} })();
   try { if (localStorage.getItem("treino-ciclo") !== "2") { delete state["0"]; localStorage.setItem("treino-ciclo", "2"); save(); } } catch(e) {}
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
@@ -156,9 +165,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     document.getElementById("gmsg").textContent = !(g > 0) ? "Digite uma meta em km." : (sum >= g ? "Meta batida! 🎉" : "Faltam " + nf(g - sum) + " km (" + Math.round(pct) + "%).");
   }
   function paceTxt(s){
-    var km = parseFloat(String(s.km||"").replace(",",".")), tm = parseFloat(String(s.min||"").replace(",","."));
+    var km = parseFloat(String(s.km||"").replace(",",".")), tm = (parseFloat(String(s.h||"").replace(",",".")) || 0) * 60 + (parseFloat(String(s.min||"").replace(",",".")) || 0);
     if (!(km > 0) || !(tm > 0)) return "";
-    if (s.unit === "h") tm *= 60;
     var p = tm / km, m = Math.floor(p), sec = Math.round((p - m) * 60);
     if (sec === 60) { m++; sec = 0; }
     return "⚡ Ritmo: " + m + ":" + (sec < 10 ? "0" : "") + sec + " min/km";
@@ -203,7 +211,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       if (!items.length) html += '<div class="rest">😴 Descanso total</div>';
       items.forEach(function(i){
         html += '<label class="item ' + i.k + '"><input type="checkbox" data-d="' + d + '" data-k="' + i.k + '"' + (st[i.k]?' checked':'') + '><span>' + (i.k==="run"?"🏃 ":"💪 ") + i.t + '<small>' + i.s + '</small></span></label>';
-        if (i.k === "run") html += '<div class="run-f"><label>Distância<div class="u"><input type="text" inputmode="decimal" placeholder="6" data-d="' + d + '" data-f="km" value="' + esc(st.km) + '"><span>km</span></div></label><label>Tempo<div class="u"><input type="text" inputmode="decimal" placeholder="30" data-d="' + d + '" data-f="min" value="' + esc(st.min) + '"><select data-d="' + d + '" data-f="unit"><option value="min"' + (st.unit!=="h"?' selected':'') + '>minutos</option><option value="h"' + (st.unit==="h"?' selected':'') + '>horas</option></select></div></label></div><div class="pace" data-p="' + d + '">' + paceTxt(st) + '</div>' + (st.route ? '<button class="vr" data-vr="' + d + '">🗺️ Ver trajeto no mapa</button>' : '');
+        if (i.k === "run") html += '<div class="run-f"><label>Distância<div class="u"><input type="text" inputmode="decimal" placeholder="6" data-d="' + d + '" data-f="km" value="' + esc(st.km) + '"><span>km</span></div></label><label>Tempo<div class="u t"><input type="text" inputmode="numeric" placeholder="0" data-d="' + d + '" data-f="h" value="' + esc(st.h) + '"><span>h</span><input type="text" inputmode="numeric" placeholder="30" data-d="' + d + '" data-f="min" value="' + esc(st.min) + '"><span>min</span></div></label></div><div class="pace" data-p="' + d + '">' + paceTxt(st) + '</div>' + (st.route ? '<button class="vr" data-vr="' + d + '">🗺️ Ver trajeto no mapa</button>' : '');
+        if (i.k === "push") html += exHTML(d, st);
       });
       if (items.length) html += '<textarea data-d="' + d + '" placeholder="Anotações (como foi, ritmo…)">' + esc(st.note) + '</textarea>';
       html += '</section>';
@@ -221,11 +230,36 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   list.addEventListener("input", function(e){
     var el = e.target, d = el.dataset.d; if (d == null) return;
     state[d] = state[d] || {};
+    if (el.dataset.xi != null && el.dataset.xf) { var xx = (state[d].extras || [])[+el.dataset.xi]; if (xx) { xx[el.dataset.xf] = el.type === "checkbox" ? el.checked : el.value; save(); } return; }
     if (el.tagName === "TEXTAREA") state[d].note = el.value;
     else if (el.dataset.f) { state[d][el.dataset.f] = el.value; stats(); var pe = document.querySelector('[data-p="' + d + '"]'); if (pe) pe.textContent = paceTxt(state[d]); }
     save();
   });
-  var live = {watch:null, pts:[], dist:0, startT:0, tick:null, lock:null, on:false, splits:[], lastSplit:0};
+  function exHTML(d, st){
+    var h = '<div class="extras">';
+    (st.extras || []).forEach(function(x, n){
+      var a = ' data-d="' + d + '" data-xi="' + n + '"';
+      h += '<div class="ex"><input type="checkbox" aria-label="Feito"' + a + ' data-xf="ok"' + (x.ok ? ' checked' : '') + '><input type="text" list="exlist" placeholder="Exercício"' + a + ' data-xf="n" value="' + esc(x.n) + '"><input type="text" class="exs" placeholder="3x15"' + a + ' data-xf="s" value="' + esc(x.s) + '"><button type="button" class="xdel" aria-label="Remover exercício" data-xdel="' + d + '" data-xi="' + n + '">✕</button></div>';
+    });
+    return h + '<button type="button" class="xadd" data-xadd="' + d + '">➕ Adicionar exercício</button></div>';
+  }
+  list.addEventListener("click", function(e){
+    var a = e.target.closest ? e.target.closest("[data-xadd],[data-xdel]") : null; if (!a) return;
+    var add = a.dataset.xadd != null, d = add ? a.dataset.xadd : a.dataset.xdel, y = window.scrollY;
+    state[d] = state[d] || {}; var ex = state[d].extras = state[d].extras || [];
+    if (add) ex.push({n:"", s:"", ok:false}); else ex.splice(+a.dataset.xi, 1);
+    save(); render(); window.scrollTo(0, y);
+    if (add) { var f = list.querySelector('[data-d="' + d + '"][data-xi="' + (ex.length - 1) + '"][data-xf="n"]'); if (f) f.focus(); }
+  });
+  var live = {watch:null, pts:[], dist:0, startT:0, tick:null, lock:null, on:false, splits:[], lastSplit:0, lastT:0, cand:null};
+  function segs(a, ll){
+    var out = [], cur = [];
+    a.forEach(function(p){
+      if (p === null || (ll && p.brk)) { if (cur.length) out.push(cur); cur = []; }
+      if (p !== null) cur.push(ll ? [p.lat, p.lon] : p);
+    });
+    if (cur.length) out.push(cur); return out;
+  }
   function lmsg(m){ document.getElementById("lmsg").textContent = m; }
   function hav(a, b){
     var r = Math.PI/180, dLa = (b.lat-a.lat)*r, dLo = (b.lon-a.lon)*r;
@@ -261,7 +295,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   }
   function draw(){
     if (document.getElementById("tab-live").hidden || !initMap()) return;
-    line.setLatLngs(live.pts.map(function(o){ return [o.lat, o.lon]; }));
+    line.setLatLngs(segs(live.pts, true));
   }
   function showHere(){
     if (live.on || viewing || !navigator.geolocation || !initMap()) return;
@@ -274,7 +308,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   function showRoute(r){
     if (!initMap() || !r.length) return;
     viewing = true; follow = false;
-    line.setLatLngs(r);
+    line.setLatLngs(segs(r, false));
     if (startM) map.removeLayer(startM);
     startM = L.circleMarker(r[0], {radius:8, color:"#fff", weight:3, fillColor:"#2e7d32", fillOpacity:1}).addTo(map);
     map.invalidateSize(); map.fitBounds(line.getBounds(), {padding:[24,24]});
@@ -356,8 +390,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   };
   function simp(p){
     var n = Math.ceil(p.length/400), o = [];
-    for (var i = 0; i < p.length; i += n) o.push([Math.round(p[i].lat*1e5)/1e5, Math.round(p[i].lon*1e5)/1e5]);
-    var l = p[p.length-1]; o.push([Math.round(l.lat*1e5)/1e5, Math.round(l.lon*1e5)/1e5]);
+    for (var i = 0; i < p.length; i++) {
+      if (i % n && !p[i].brk && i !== p.length - 1) continue;
+      if (p[i].brk && o.length) o.push(null);
+      o.push([Math.round(p[i].lat*1e5)/1e5, Math.round(p[i].lon*1e5)/1e5]);
+    }
     return o;
   }
   function renderSplits(){
@@ -382,11 +419,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     document.getElementById("lpace").textContent = pc ? m + ":" + (q<10?"0":"") + q : "--";
   }
   function onPos(pos){
-    var c = pos.coords; showMe({lat:c.latitude, lon:c.longitude}, c.accuracy); if (c.accuracy > 30) return;
-    var pt = {lat:c.latitude, lon:c.longitude}, last = live.pts[live.pts.length-1];
-    if (last) { var dk = hav(last, pt); if (dk < 0.005) return; live.dist += dk; }
+    var c = pos.coords; showMe({lat:c.latitude, lon:c.longitude}, c.accuracy); if (c.accuracy > 25) return;
+    var pt = {lat:c.latitude, lon:c.longitude}, t = pos.timestamp || Date.now(), last = live.pts[live.pts.length-1];
+    if (last) {
+      var dk = hav(last, pt), dt = Math.max(1, (t - live.lastT) / 1000);
+      if (dk < Math.max(0.005, c.accuracy * 0.5 / 1000)) return;
+      if (dk * 1000 / dt > 8) {
+        var cd = live.cand;
+        if (cd && hav(cd.pt, pt) < 0.03) cd.n++; else cd = live.cand = {pt:pt, n:1};
+        if (cd.n < 3) return;
+        pt.brk = true; dk = 0; live.cand = null;
+      } else live.cand = null;
+      live.dist += dk;
+    }
     if (!last && map) { if (startM) map.removeLayer(startM); startM = L.circleMarker([pt.lat, pt.lon], {radius:8, color:"#fff", weight:3, fillColor:"#2e7d32", fillOpacity:1}).addTo(map); }
-    live.pts.push(pt);
+    live.pts.push(pt); live.lastT = t;
     while (live.splits.length < Math.floor(live.dist)) { var nw = Date.now(); live.splits.push(nw - live.lastSplit); live.lastSplit = nw; renderSplits(); }
     liveUI(); draw();
     document.getElementById("lstat").textContent = "Correndo";
@@ -407,13 +454,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (live.dist < 0.05) { lmsg("Corrida muito curta, não salvei."); return; }
     var t = Math.max(0, todayIdx()); state[t] = state[t] || {};
     state[t].run = true; state[t].km = (Math.round(live.dist*100)/100).toString().replace(".",",");
-    state[t].min = (Math.round(ms/6000)/10).toString().replace(".",","); state[t].unit = "min"; state[t].route = simp(live.pts);
+    var tm = Math.round(ms/60000); state[t].h = tm >= 60 ? String(Math.floor(tm/60)) : ""; state[t].min = String(tm % 60); delete state[t].unit; state[t].route = simp(live.pts);
     save(); render();
-    lmsg("Salvo em hoje: " + state[t].km + " km em " + state[t].min + " min.");
+    lmsg("Salvo em hoje: " + state[t].km + " km em " + (state[t].h ? state[t].h + " h " : "") + state[t].min + " min.");
   }
   document.getElementById("lstart").onclick = function(){
     if (!navigator.geolocation) { lmsg("Este navegador não tem localização."); return; }
-    live.pts = []; live.dist = 0; live.startT = Date.now(); live.on = true; live.splits = []; live.lastSplit = live.startT; follow = true; viewing = false; renderSplits(); if (map) { line.setLatLngs([]); if (startM) { map.removeLayer(startM); startM = null; } }
+    live.pts = []; live.dist = 0; live.lastT = 0; live.cand = null; live.startT = Date.now(); live.on = true; live.splits = []; live.lastSplit = live.startT; follow = true; viewing = false; renderSplits(); if (map) { line.setLatLngs([]); if (startM) { map.removeLayer(startM); startM = null; } }
     this.disabled = true; document.getElementById("lstop").disabled = false;
     document.getElementById("lstat").textContent = "Buscando GPS…";
     lmsg("Mantenha a tela ligada. Se bloquear, o GPS pode parar.");
