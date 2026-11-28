@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu treino v2.0</title>
+<title>Meu treino v2.7</title>
 <meta name="theme-color" content="#1f6f5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -90,13 +90,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .cfghead{position:sticky;top:0;background:var(--surface);display:flex;justify-content:space-between;align-items:center;padding:14px 0 8px;z-index:1}
 .cfg h3{margin:12px 0 0;font-size:1rem}.cfg .chk{display:flex;align-items:center;gap:8px;font-size:.95rem;color:var(--ink)}.cfg .chk input{width:22px;height:22px;margin:0;padding:0;flex:none}.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.danger{color:#d93025}
 .pin{width:32px;height:32px;border-radius:50%;background:#fff;border:3px solid #757575;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.45)}.pin.o{border-color:#2e7d32}.pin.c{border-color:#d93025}
+.pl{display:none;position:absolute;left:36px;top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.2 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#1c2420;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;pointer-events:none}
+.lbl-on .pl{display:block}
+#lmap.gdark{background:#173a52}
+#lmap.gdark .leaflet-tile-pane{filter:url(#gnavy)}
+#lmap.gdark .pin{background:#243f55}
+#lmap.gdark .pl{color:#e8f0f7;text-shadow:-1px -1px 0 #0f2a3d,1px -1px 0 #0f2a3d,-1px 1px 0 #0f2a3d,1px 1px 0 #0f2a3d}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="gnavy" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.09 0.75"/><feFuncG type="table" tableValues="0.22 0.85"/><feFuncB type="table" tableValues="0.31 0.95"/></feComponentTransfer></filter></svg>
 <main>
   <div class="top"><h1 id="ttl">Meu treino</h1><button id="gear" type="button" aria-label="Configurações">⚙️</button></div>
   <p class="sub" id="sub">Corrida em ciclo 4x1 e flexões 5x50 em dias alternados.</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.6 (configurações na engrenagem e lugares no mapa sem pesquisar).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.7 (meta editável nas configurações e mapa estilo Google).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -126,6 +133,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <label>Texto embaixo do título (vazio = automático)<input id="cSub" type="text"></label>
 <h3>Meta de corrida</h3>
 <div class="cfg2"><label>Meta (km)<input id="gkm" type="text" inputmode="decimal"></label><label>Período<select id="gper"><option value="week">por semana</option><option value="month">por mês</option><option value="all">total</option></select></label></div>
+<div class="cfg2"><label>Concluído na meta (km)<input id="gdone" type="text" inputmode="decimal"></label><button id="gfix" type="button">Usar só os treinos</button></div>
+<div class="note">Valor errado? Digite o certo e a barra da meta se ajusta. Vale só para o período atual (semana, mês ou total). Os treinos registrados não mudam.</div>
 <h3>Ciclo de treino</h3>
 <div class="cfg2"><label>Corridas por ciclo<input id="cRuns" type="text" inputmode="numeric"></label><label>Dias de descanso<input id="cRest" type="text" inputmode="numeric"></label></div>
 <div class="cfg2"><label>Hoje é<select id="cToday"></select></label><button id="cApply" type="button">Aplicar</button></div>
@@ -151,8 +160,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <label class="chk"><input class="ccat" data-c="posto" type="checkbox"><span>⛽ Postos</span></label>
 <label class="chk"><input class="ccat" data-c="academia" type="checkbox"><span>🏋️ Academias</span></label>
 <label class="chk"><input class="ccat" data-c="hospital" type="checkbox"><span>🏥 Hospitais</span></label>
+<label class="chk"><input class="ccat" data-c="igreja" type="checkbox"><span>⛪ Igrejas</span></label>
+<label class="chk"><input class="ccat" data-c="hotel" type="checkbox"><span>🏨 Hotéis</span></label>
+<label class="chk"><input class="ccat" data-c="atracao" type="checkbox"><span>🎡 Atrações</span></label>
 </div>
-<div class="cfg2"><label>Estilo do mapa<select id="cLayer"><option value="-1">Automático</option><option value="0">Mapa</option><option value="1">Escuro</option><option value="2">Satélite</option></select></label><label>Rota padrão<select id="cMode"><option value="foot">A pé</option><option value="bike">Bicicleta</option><option value="car">Carro</option></select></label></div>
+<label class="chk"><input id="cNames" type="checkbox"><span>Mostrar nomes ao lado dos lugares (aproxime o mapa)</span></label>
+<div class="cfg2"><label>Estilo do mapa<select id="cLayer"><option value="-1">Automático</option><option value="0">Mapa</option><option value="1">Escuro</option><option value="2">Satélite</option><option value="3">Google (azul escuro)</option></select></label><label>Rota padrão<select id="cMode"><option value="foot">A pé</option><option value="bike">Bicicleta</option><option value="car">Carro</option></select></label></div>
 <label>Precisão mínima do GPS em metros (menor = mais exigente)<input id="cAcc" type="text" inputmode="numeric"></label>
 <h3>Dados</h3>
 <button id="cReset" type="button">Restaurar ajustes padrão</button>
@@ -176,7 +189,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   try { if (localStorage.getItem("treino-ciclo") !== "2") { delete state["0"]; localStorage.setItem("treino-ciclo", "2"); save(); } } catch(e) {}
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
-  var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, pushOn:[1,3], light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", layer:-1, mode:"foot", acc:25, places:true, cats:["mercado","comida","farmacia","parque","agua","padaria","posto","academia","hospital"]};
+  var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, pushOn:[1,3], light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", layer:-1, mode:"foot", acc:25, places:true, names:true, cats:["mercado","comida","farmacia","parque","agua","padaria","posto","academia","hospital"]};
   var cfg = {};
   (function(){ var sv = {}; try { sv = JSON.parse(localStorage.getItem("treino-cfg")) || {}; } catch(e) {} for (var k in DEF) cfg[k] = sv[k] != null ? sv[k] : DEF[k]; })();
   function saveCfg(){ try { localStorage.setItem("treino-cfg", JSON.stringify(cfg)); } catch(e) {} }
@@ -198,7 +211,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   try { var gs = JSON.parse(localStorage.getItem("treino-meta")); if (gs) goal = gs; } catch(e) {}
   function saveGoal(){ try { localStorage.setItem("treino-meta", JSON.stringify(goal)); } catch(e) {} }
   function nf(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
-  function goalUpdate(){
+  var goalTotal = 0;
+  function goalRaw(){
     var t = new Date(); t.setHours(0,0,0,0);
     var wd = (t.getDay() + 6) % 7, ws = new Date(t), we = new Date(t), sum = 0;
     ws.setDate(t.getDate() - wd); we.setDate(ws.getDate() + 6);
@@ -210,6 +224,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       else if (goal.per === "week") ok = dt >= ws && dt <= we;
       if (ok) sum += v;
     }
+    var key = goal.per === "month" ? "m" + t.getFullYear() + "-" + t.getMonth() : goal.per === "week" ? "w" + ws.getFullYear() + "-" + ws.getMonth() + "-" + ws.getDate() : "all";
+    return {sum:sum, key:key};
+  }
+  function goalUpdate(){
+    var r = goalRaw(), adj = (goal.adj && goal.adj[r.key]) || 0, sum = Math.max(0, r.sum + adj);
+    goalTotal = sum;
     var g = parseFloat(String(goal.km).replace(",",".")), pct = g > 0 ? Math.min(100, sum / g * 100) : 0;
     document.getElementById("gbar").style.width = pct + "%";
     document.getElementById("gtrack").setAttribute("aria-valuenow", Math.round(pct));
@@ -326,9 +346,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   }
   var map = null, base = null, sat = false, line = null, me = null, acc = null, follow = true, viewing = false, startM = null;
   var bi = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? 1 : 0;
-  var biAuto = bi; if (cfg.layer >= 0 && cfg.layer <= 2) bi = cfg.layer;
-  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri"]];
-  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%3][0]; }
+  var biAuto = bi; if (cfg.layer >= 0 && cfg.layer <= 3) bi = cfg.layer;
+  var BASES = [["Mapa","https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Escuro","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"],["Satélite","https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}","Imagery © Esri"],["Google","https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png","© OpenStreetMap © CARTO"]];
+  function setBase(){ if (base) map.removeLayer(base); var l = BASES[bi]; base = L.tileLayer(l[1], {maxZoom:19, attribution:l[2]}).addTo(map); document.getElementById("llayer").textContent = "🎨 " + BASES[(bi+1)%BASES.length][0]; document.getElementById("lmap").classList.toggle("gdark", bi === 3); }
   function initMap(){
     if (map) return true;
     if (typeof L === "undefined") { lmsg("Mapa indisponível. Confira a internet."); return false; }
@@ -338,10 +358,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     map.on("popupopen", function(e){ var c = e.popup.getElement && e.popup.getElement(), b = c && c.querySelector(".leaflet-popup-close-button"); if (b) { b.setAttribute("aria-label", "Fechar"); b.setAttribute("title", "Fechar"); } });
     line = L.polyline([], {color:"#1a73e8", weight:6, opacity:.9}).addTo(map);
     map.on("dragstart", function(){ follow = false; });
+    map.on("zoomend", lblUpd); lblUpd();
     map.on("moveend", function(){ clearTimeout(placeTimer); placeTimer = setTimeout(loadPlaces, 900); });
     map.on("contextmenu", function(e){ setDest(e.latlng.lat, e.latlng.lng, "Ponto no mapa"); });
     return true;
   }
+  function lblUpd(){ if (map) document.getElementById("lmap").classList.toggle("lbl-on", !!cfg.names && map.getZoom() >= 16); }
   function showMe(pt, accu){
     if (!initMap()) return;
     var ll = [pt.lat, pt.lon];
@@ -371,7 +393,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     lmsg("Mostrando o trajeto salvo. Toque em Centralizar para voltar à sua posição.");
   }
   var destM = null, routeL = null, poiG = null, dest = null;
-  var CATS = {mercado:'nwr[shop~"supermarket|convenience"]', comida:'nwr[amenity~"restaurant|cafe|fast_food|bar"]', farmacia:'nwr[amenity=pharmacy]', parque:'nwr[leisure~"park|playground"]', agua:'nwr[amenity~"drinking_water|fountain"]', padaria:'nwr[shop=bakery]', posto:'nwr[amenity=fuel]', academia:'nwr[leisure=fitness_centre]'};
   function $(id){ return document.getElementById(id); }
   function myPos(cb){
     if (me) { var p = me.getLatLng(); return cb({lat:p.lat, lon:p.lng}); }
@@ -445,7 +466,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (!open) open = tbl[y].some(function(p){ return p[1] <= p[0] && mi < p[1]; });
     return open;
   }
-  var PCAT = {mercado:"🛒", comida:"🍽️", farmacia:"💊", parque:"🌳", agua:"🚰", padaria:"🥖", posto:"⛽", academia:"🏋️", hospital:"🏥"};
+  var PCAT = {mercado:"🛒", comida:"🍽️", farmacia:"💊", parque:"🌳", agua:"🚰", padaria:"🥖", posto:"⛽", academia:"🏋️", hospital:"🏥", igreja:"⛪", hotel:"🏨", atracao:"🎡"};
   function catOf(t){
     if (/^(supermarket|convenience)$/.test(t.shop || "")) return "mercado";
     if (t.shop === "bakery") return "padaria";
@@ -455,12 +476,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (a === "fuel") return "posto";
     if (a === "drinking_water") return "agua";
     if (/^(hospital|clinic)$/.test(a)) return "hospital";
+    if (a === "place_of_worship") return "igreja";
+    var tr = t.tourism || "";
+    if (/^(hotel|hostel|guest_house)$/.test(tr)) return "hotel";
+    if (/^(attraction|museum|viewpoint)$/.test(tr)) return "atracao";
     if (t.leisure === "park") return "parque";
     if (t.leisure === "fitness_centre") return "academia";
     return null;
   }
   var placesG = null, placeItems = [], placeBox = null, placeBusy = false, placeT = 0, placeTimer = null;
-  var PQ = 'nwr[shop~"^(supermarket|convenience|bakery)$"]BB;nwr[amenity~"^(restaurant|cafe|fast_food|pharmacy|fuel|drinking_water|hospital|clinic)$"]BB;nwr[leisure~"^(park|fitness_centre)$"]BB;';
+  var PQ = 'nwr[shop~"^(supermarket|convenience|bakery)$"]BB;nwr[amenity~"^(restaurant|cafe|fast_food|pharmacy|fuel|drinking_water|hospital|clinic|place_of_worship)$"]BB;nwr[tourism~"^(hotel|hostel|guest_house|attraction|museum|viewpoint)$"]BB;nwr[leisure~"^(park|fitness_centre)$"]BB;';
   function placesUI(m){ var e = document.getElementById("pinfo"); if (e) e.textContent = m; }
   function renderPlaces(){
     if (!map) return;
@@ -473,7 +498,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       n++; if (it.st === true) o++; else if (it.st === false) f++; else u++;
       var k = it.st === true ? "o" : it.st === false ? "c" : "u";
       var pre = (it.st === true ? "🟢 Aberto agora" : it.st === false ? "🔴 Fechado agora" : "⚪ Horário não informado") + " · ";
-      var mk = L.marker([it.la, it.lo], {icon:L.divIcon({className:"", html:'<div class="pin ' + k + '">' + PCAT[it.c] + '</div>', iconSize:[32,32], iconAnchor:[16,16]}), title:it.name, alt:it.name});
+      var mk = L.marker([it.la, it.lo], {icon:L.divIcon({className:"", html:'<div class="pin ' + k + '">' + PCAT[it.c] + '</div><span class="pl">' + esc(it.name) + '</span>', iconSize:[32,32], iconAnchor:[16,16]}), title:it.name, alt:it.name});
       mk.on("click", function(){ routeTo(it.la, it.lo, it.name, pre); });
       mk.addTo(placesG);
     });
@@ -488,7 +513,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     if (wait > 0) { clearTimeout(placeTimer); placeTimer = setTimeout(loadPlaces, wait); return; }
     var pb = b.pad(0.5), bb = pb.getSouth().toFixed(5) + "," + pb.getWest().toFixed(5) + "," + pb.getNorth().toFixed(5) + "," + pb.getEast().toFixed(5);
     placeBusy = true; placeT = Date.now(); placesUI("Buscando lugares…");
-    fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data=" + encodeURIComponent('[out:json][timeout:25];(' + PQ.replace(/BB/g, "(" + bb + ")") + ');out center 250;')})
+    fetch("https://overpass-api.de/api/interpreter", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"data=" + encodeURIComponent('[out:json][timeout:25];(' + PQ.replace(/BB/g, "(" + bb + ")") + ');out center 400;')})
     .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
       var items = [];
       j.elements.forEach(function(e){
@@ -543,7 +568,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     follow = true; viewing = false; draw();
     if (me && map) map.setView(me.getLatLng(), 17); else showHere();
   };
-  document.getElementById("llayer").onclick = function(){ bi = (bi + 1) % 3; if (initMap()) setBase(); };
+  document.getElementById("llayer").onclick = function(){ bi = (bi + 1) % BASES.length; if (initMap()) setBase(); };
   function liveUI(){
     var ms = Date.now() - live.startT;
     document.getElementById("ldist").textContent = (Math.round(live.dist*100)/100).toFixed(2).replace(".",",");
@@ -629,10 +654,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   }
   document.getElementById("t1").onclick = function(){ tab(1); };
   document.getElementById("t2").onclick = function(){ tab(2); };
-  var gk = document.getElementById("gkm"), gp = document.getElementById("gper");
-  gk.value = goal.km; gp.value = goal.per;
+  var gk = document.getElementById("gkm"), gp = document.getElementById("gper"), gd = document.getElementById("gdone");
+  gk.value = goal.km; gp.value = goal.per; gd.value = nf(goalTotal);
+  gd.onchange = function(){
+    var v = parseFloat(String(gd.value).replace(",", "."));
+    if (isNaN(v) || v < 0) { gd.value = nf(goalTotal); return; }
+    var r = goalRaw(); goal.adj = goal.adj || {}; goal.adj[r.key] = v - r.sum;
+    saveGoal(); goalUpdate(); gd.value = nf(goalTotal);
+  };
+  document.getElementById("gfix").onclick = function(){
+    var r = goalRaw(); if (goal.adj) delete goal.adj[r.key];
+    saveGoal(); goalUpdate(); gd.value = nf(goalTotal);
+  };
   gk.oninput = function(){ goal.km = gk.value; saveGoal(); goalUpdate(); };
-  gp.onchange = function(){ goal.per = gp.value; saveGoal(); goalUpdate(); };
+  gp.onchange = function(){ goal.per = gp.value; saveGoal(); goalUpdate(); gd.value = nf(goalTotal); };
   document.getElementById("goto").onclick = function(){
     var el = document.querySelector(".day.today");
     if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
@@ -659,7 +694,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var sel = g("cToday"), h = "";
     for (var i = 0; i < n; i++) h += '<option value="' + i + '">' + (i < cfg.runs ? "Corrida " + (i + 1) : (cfg.rest > 1 ? "Descanso " + (i - cfg.runs + 1) : "Descanso")) + '</option>';
     sel.innerHTML = h; sel.value = runIdx(todayIdx());
-    g("cPlaces").checked = !!cfg.places; g("cLayer").value = String(cfg.layer); g("cMode").value = cfg.mode; g("cAcc").value = cfg.acc;
+    g("gdone").value = nf(goalTotal); g("cNames").checked = !!cfg.names; g("cPlaces").checked = !!cfg.places; g("cLayer").value = String(cfg.layer); g("cMode").value = cfg.mode; g("cAcc").value = cfg.acc;
     Array.prototype.forEach.call(document.querySelectorAll(".ccat"), function(x){ x.checked = cfg.cats.indexOf(x.dataset.c) >= 0; });
     g("qmode").value = cfg.mode; bi = cfg.layer >= 0 ? cfg.layer : biAuto; if (map) setBase();
   }
@@ -671,12 +706,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     cfg.sets = num("cSets", 1, 99, cfg.sets); cfg.reps = num("cReps", 1, 999, cfg.reps);
     cfg.pushOn = nums(g("cPush").value); cfg.light = nums(g("cLight").value);
     cfg.t1 = g("cT1").value.trim(); cfg.tO = g("cTO").value.trim(); cfg.p1 = g("cP1").value.trim(); cfg.pO = g("cPO").value.trim();
-    cfg.places = g("cPlaces").checked; cfg.layer = parseInt(g("cLayer").value, 10); cfg.mode = g("cMode").value; cfg.acc = num("cAcc", 5, 100, cfg.acc);
+    cfg.names = g("cNames").checked; cfg.places = g("cPlaces").checked; cfg.layer = parseInt(g("cLayer").value, 10); cfg.mode = g("cMode").value; cfg.acc = num("cAcc", 5, 100, cfg.acc);
     cfg.cats = []; Array.prototype.forEach.call(document.querySelectorAll(".ccat"), function(x){ if (x.checked) cfg.cats.push(x.dataset.c); });
-    saveCfg(); applyCfg(); render();
+    saveCfg(); applyCfg(); render(); lblUpd();
     if (map) { renderPlaces(); if (cfg.places) setTimeout(loadPlaces, 300); }
   }
-  document.getElementById("cfgbox").addEventListener("change", function(e){ if (e.target.id !== "cToday") readCfg(); });
+  document.getElementById("cfgbox").addEventListener("change", function(e){ if (e.target.id !== "cToday" && e.target.id !== "gdone") readCfg(); });
   document.getElementById("cApply").onclick = function(){
     var n = cyc(), pos = +document.getElementById("cToday").value;
     cfg.offset = (((pos - todayIdx()) % n) + n) % n; saveCfg(); applyCfg(); render();
