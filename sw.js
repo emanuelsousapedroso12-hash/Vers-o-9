@@ -1,6 +1,6 @@
-var VER = "treino-v2-12";
+var VER = "treino-v2-14";
 var APP = VER + "-app";
-var TILES = "treino-tiles";
+var TILES = "treino-tiles-2";
 var MAX_TILES = 500;
 var CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 var LIB = [
@@ -54,10 +54,12 @@ self.addEventListener("fetch", function (e) {
     e.respondWith(caches.open(TILES).then(function (c) {
       return c.match(key).then(function (hit) {
         if (hit) return hit;
-        return fetch(req).then(function (r) {
-          if (r && (r.ok || r.type === "opaque")) { c.put(key, r.clone()); trim(c); }
+        return fetch(req.url, { mode: "cors" }).then(function (r) {
+          if (r && r.ok) { c.put(key, r.clone()); trim(c); }
           return r;
-        }).catch(function () { return new Response("", { status: 504 }); });
+        }).catch(function () {
+          return fetch(req).catch(function () { return new Response("", { status: 504 }); });
+        });
       });
     }));
     return;
