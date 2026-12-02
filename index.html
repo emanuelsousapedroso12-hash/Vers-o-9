@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meu treino v2.14</title>
+<title>Meu treino v2.15</title>
 <meta name="theme-color" content="#1f6f5b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <div class="top"><h1 id="ttl">Meu treino</h1><button id="gear" type="button" aria-label="Configurações">⚙️</button></div>
   <p class="sub" id="sub">Corrida em ciclo 4x1 e flexões 5x50 (pesado) e 5x20 (leve).</p>
-  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.14 (flexões pesado/leve em todos os dias de treino).</p>
+  <p class="sub" style="font-size:.8rem;margin-top:-10px">🔖 Versão 2.15 (abdominal 5x20 todos os dias).</p>
   <div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">📅 Agenda</button><button id="t2" role="tab" aria-selected="false">📍 Corrida</button></div>
   <div id="tab-agenda">
   <div class="stats">
@@ -139,6 +139,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <label>Dias com flexão, nº da corrida (ex.: 1,2,3,4)<input id="cPush" type="text" inputmode="numeric"></label>
 <label>Desses, os dias de flexão leve (ex.: 2,4)<input id="cPLight" type="text" inputmode="numeric"></label>
 <label>Corridas leves nº (ex.: 2,4). Só muda o texto "(leve)" da corrida<input id="cLight" type="text" inputmode="numeric"></label>
+<h3>Abdominal</h3>
+<label class="chk"><input id="cAbsOn" type="checkbox"><span>Abdominal todos os dias</span></label>
+<div class="cfg2"><label>Séries<input id="cAbsSets" type="text" inputmode="numeric"></label><label>Repetições<input id="cAbsReps" type="text" inputmode="numeric"></label></div>
+<label class="chk"><input id="cAbsRest" type="checkbox"><span>Incluir também nos dias de descanso</span></label>
 <h3>Textos dos horários</h3>
 <label>Horário da corrida 1<input id="cT1" type="text"></label>
 <label>Horário das outras corridas<input id="cTO" type="text"></label>
@@ -172,14 +176,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   try { if (localStorage.getItem("treino-ciclo") !== "2") { delete state["0"]; localStorage.setItem("treino-ciclo", "2"); save(); } } catch(e) {}
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
-  var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, lsets:5, lreps:20, pushOn:[1,2,3,4], pushLight:[2,4], light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", base:"map", mode:"foot", acc:25, tapRoute:true, keepAlive:true, gapFill:true};
+  var DEF = {title:"Meu treino", sub:"", runs:4, rest:1, offset:4, sets:5, reps:50, lsets:5, lreps:20, pushOn:[1,2,3,4], pushLight:[2,4], absOn:true, absSets:5, absReps:20, absRest:true, absFrom:0, light:[2,4], t1:"De manhã", tO:"À noite", p1:"À tarde, depois da corrida", pO:"Antes ou depois da corrida", base:"map", mode:"foot", acc:25, tapRoute:true, keepAlive:true, gapFill:true};
   var cfg = {};
   (function(){ var sv = {}; try { sv = JSON.parse(localStorage.getItem("treino-cfg")) || {}; } catch(e) {} for (var k in DEF) cfg[k] = sv[k] != null ? sv[k] : DEF[k];
-    try { if (localStorage.getItem("treino-push214") !== "1") { var all = []; for (var q = 1; q <= cfg.runs; q++) all.push(q); cfg.pushOn = all; cfg.pushLight = [2, 4].filter(function(x){ return x <= cfg.runs; }); cfg.lsets = 5; cfg.lreps = 20; localStorage.setItem("treino-cfg", JSON.stringify(cfg)); localStorage.setItem("treino-push214", "1"); } } catch(e) {} })();
+    try { if (localStorage.getItem("treino-push214") !== "1") { var all = []; for (var q = 1; q <= cfg.runs; q++) all.push(q); cfg.pushOn = all; cfg.pushLight = [2, 4].filter(function(x){ return x <= cfg.runs; }); cfg.lsets = 5; cfg.lreps = 20; localStorage.setItem("treino-cfg", JSON.stringify(cfg)); localStorage.setItem("treino-push214", "1"); } } catch(e) {}
+    try { if (localStorage.getItem("treino-abs215") !== "1") { cfg.absFrom = Math.max(0, todayIdx()); localStorage.setItem("treino-cfg", JSON.stringify(cfg)); localStorage.setItem("treino-abs215", "1"); } } catch(e) {} })();
   function saveCfg(){ try { localStorage.setItem("treino-cfg", JSON.stringify(cfg)); } catch(e) {} }
   function cyc(){ return cfg.runs + cfg.rest; }
   function runIdx(d){ var n = cyc(); return (((cfg.offset + d) % n) + n) % n; }
   function isLightPush(d){ return cfg.pushLight.indexOf(runIdx(d) + 1) >= 0; }
+  function hasCore(d){ return plan(d).some(function(i){ return i.k === "run" || i.k === "push"; }); }
   function hasPush(d){ var r = runIdx(d); return r < cfg.runs && cfg.pushOn.indexOf(r + 1) >= 0; }
   function fmt(d){ var x = new Date(START); x.setDate(x.getDate()+d); return x; }
   function todayIdx(){ var n = new Date(); n.setHours(0,0,0,0); return Math.round((n - START)/864e5); }
@@ -189,6 +195,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var r = runIdx(d), items = [];
     if (r < cfg.runs) items.push({k:"run", t:"Corrida " + (r+1), s: r === 0 ? cfg.t1 : cfg.tO + (cfg.light.indexOf(r+1) >= 0 ? " (leve)" : "")});
     if (hasPush(d)) items.push({k:"push", t:"Flexões " + (isLightPush(d) ? cfg.lsets + "x" + cfg.lreps + " (leve)" : cfg.sets + "x" + cfg.reps + (cfg.pushLight.length ? " (pesado)" : "")), s: r === 0 ? cfg.p1 : cfg.pO});
+    if (cfg.absOn && d >= cfg.absFrom && (r < cfg.runs || cfg.absRest)) items.push({k:"abs", t:"Abdominal " + cfg.absSets + "x" + cfg.absReps, s:"Todos os dias"});
     if (r < cfg.runs) items.push({k:"ex", t:"Exercícios extras", s:"Toque em ➕ para adicionar o que você fez"});
     return items;
   }
@@ -247,7 +254,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     function did(i){ var s = state[i]; return !!(s && (s.run || s.push)); }
     if (!did(t)) d = t - 1;
     while (d >= 0) {
-      if (!plan(d).length) { d--; continue; }
+      if (!hasCore(d)) { d--; continue; }
       if (did(d)) { streak++; d--; } else break;
     }
     for (var i = Math.max(0, t-6); i <= t; i++) { if (state[i]) { if (state[i].run) wr++; if (state[i].push) wp++; } }
@@ -268,9 +275,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       html += '<section class="day' + (d===t?' today':'') + (all?' full':'') + '">';
       html += '<div class="head"><strong>' + DOW[date.getDay()] + ', ' + date.getDate() + '/' + (date.getMonth()+1) + '</strong>';
       html += (d===t ? '<span class="badge">Hoje</span>' : (all ? '<span class="badge">Feito ✓</span>' : '')) + '</div>';
-      if (!items.length) html += '<div class="rest">😴 Descanso total</div>';
+      if (!items.some(function(i){ return i.k === "run" || i.k === "push"; })) html += '<div class="rest">😴 Descanso total</div>';
       items.forEach(function(i){
-        html += '<label class="item ' + (i.k === "ex" ? "xtr" : i.k) + '"><input type="checkbox" data-d="' + d + '" data-k="' + i.k + '"' + (st[i.k]?' checked':'') + '><span>' + (i.k==="run"?"🏃 ":i.k==="ex"?"🏋️ ":"💪 ") + i.t + '<small>' + i.s + '</small></span></label>';
+        html += '<label class="item ' + (i.k === "ex" ? "xtr" : i.k) + '"><input type="checkbox" data-d="' + d + '" data-k="' + i.k + '"' + (st[i.k]?' checked':'') + '><span>' + (i.k==="run"?"🏃 ":i.k==="ex"?"🏋️ ":i.k==="abs"?"🔥 ":"💪 ") + i.t + '<small>' + i.s + '</small></span></label>';
         if (i.k === "run") html += '<div class="run-f"><label>Distância<div class="u"><input type="text" inputmode="decimal" placeholder="6" data-d="' + d + '" data-f="km" value="' + esc(st.km) + '"><span>km</span></div></label><label>Tempo<div class="u t"><input type="text" inputmode="numeric" placeholder="0" data-d="' + d + '" data-f="h" value="' + esc(st.h) + '"><span>h</span><input type="text" inputmode="numeric" placeholder="30" data-d="' + d + '" data-f="min" value="' + esc(st.min) + '"><span>min</span></div></label></div><div class="pace" data-p="' + d + '">' + paceTxt(st) + '</div>' + (st.route ? '<button class="vr" data-vr="' + d + '">🗺️ Ver trajeto no mapa</button>' : '');
         if (i.k === "ex") html += exHTML(d, st);
       });
@@ -660,7 +667,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     g("ttl").textContent = cfg.title; document.title = cfg.title;
     g("sub").textContent = cfg.sub || ("Corrida em ciclo " + cfg.runs + "x" + cfg.rest + " e flexões " + cfg.sets + "x" + cfg.reps + (cfg.pushLight.length ? " (pesado) e " + cfg.lsets + "x" + cfg.lreps + " (leve)." : "."));
     g("cTitle").value = cfg.title; g("cSub").value = cfg.sub; g("cRuns").value = cfg.runs; g("cRest").value = cfg.rest;
-    g("cSets").value = cfg.sets; g("cReps").value = cfg.reps; g("cLSets").value = cfg.lsets; g("cLReps").value = cfg.lreps; g("cPLight").value = cfg.pushLight.join(","); g("cPush").value = cfg.pushOn.join(","); g("cLight").value = cfg.light.join(",");
+    g("cSets").value = cfg.sets; g("cReps").value = cfg.reps; g("cAbsOn").checked = !!cfg.absOn; g("cAbsRest").checked = !!cfg.absRest; g("cAbsSets").value = cfg.absSets; g("cAbsReps").value = cfg.absReps; g("cLSets").value = cfg.lsets; g("cLReps").value = cfg.lreps; g("cPLight").value = cfg.pushLight.join(","); g("cPush").value = cfg.pushOn.join(","); g("cLight").value = cfg.light.join(",");
     g("cT1").value = cfg.t1; g("cTO").value = cfg.tO; g("cP1").value = cfg.p1; g("cPO").value = cfg.pO;
     var sel = g("cToday"), h = "";
     for (var i = 0; i < n; i++) h += '<option value="' + i + '">' + (i < cfg.runs ? "Corrida " + (i + 1) : (cfg.rest > 1 ? "Descanso " + (i - cfg.runs + 1) : "Descanso")) + '</option>';
@@ -673,7 +680,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var num = function(id, lo, hi, dv){ var v = parseInt(String(g(id).value).replace(/\D/g, ""), 10); return isNaN(v) ? dv : Math.min(hi, Math.max(lo, v)); };
     cfg.title = g("cTitle").value.trim() || DEF.title; cfg.sub = g("cSub").value.trim();
     cfg.runs = num("cRuns", 1, 14, cfg.runs); cfg.rest = num("cRest", 0, 14, cfg.rest);
-    cfg.sets = num("cSets", 1, 99, cfg.sets); cfg.reps = num("cReps", 1, 999, cfg.reps); cfg.lsets = num("cLSets", 1, 99, cfg.lsets); cfg.lreps = num("cLReps", 1, 999, cfg.lreps); cfg.pushLight = nums(g("cPLight").value);
+    cfg.sets = num("cSets", 1, 99, cfg.sets); cfg.reps = num("cReps", 1, 999, cfg.reps); cfg.absOn = g("cAbsOn").checked; cfg.absRest = g("cAbsRest").checked; cfg.absSets = num("cAbsSets", 1, 99, cfg.absSets); cfg.absReps = num("cAbsReps", 1, 999, cfg.absReps); cfg.lsets = num("cLSets", 1, 99, cfg.lsets); cfg.lreps = num("cLReps", 1, 999, cfg.lreps); cfg.pushLight = nums(g("cPLight").value);
     cfg.pushOn = nums(g("cPush").value); cfg.light = nums(g("cLight").value);
     cfg.t1 = g("cT1").value.trim(); cfg.tO = g("cTO").value.trim(); cfg.p1 = g("cP1").value.trim(); cfg.pO = g("cPO").value.trim();
     cfg.keepAlive = g("cKeep").checked; cfg.gapFill = g("cGap").checked; cfg.tapRoute = g("cTap").checked; cfg.base = g("cLayer").value === "sat" ? "sat" : "map"; cfg.mode = g("cMode").value; cfg.acc = num("cAcc", 5, 100, cfg.acc);
@@ -684,7 +691,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var n = cyc(), pos = +document.getElementById("cToday").value;
     cfg.offset = (((pos - todayIdx()) % n) + n) % n; saveCfg(); applyCfg(); render();
   };
-  document.getElementById("cReset").onclick = function(){ if (!confirm("Voltar todos os ajustes ao padrão?")) return; for (var k in DEF) cfg[k] = DEF[k]; saveCfg(); applyCfg(); render(); };
+  document.getElementById("cReset").onclick = function(){ if (!confirm("Voltar todos os ajustes ao padrão?")) return; var af = cfg.absFrom; for (var k in DEF) cfg[k] = DEF[k]; cfg.absFrom = af; saveCfg(); applyCfg(); render(); };
   var ov = document.getElementById("cfgov");
   function openCfg(){ applyCfg(); ov.hidden = false; document.body.style.overflow = "hidden"; document.getElementById("cfgbox").scrollTop = 0; }
   function closeCfg(){ ov.hidden = true; document.body.style.overflow = ""; }

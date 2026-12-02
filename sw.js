@@ -1,4 +1,4 @@
-var VER = "treino-v2-14";
+var VER = "treino-v2-15";
 var APP = VER + "-app";
 var TILES = "treino-tiles-2";
 var MAX_TILES = 500;
